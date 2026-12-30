@@ -1,0 +1,4008 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Как Соник</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0b1020;
+    font-family: "Courier New", Consolas, monospace;
+    color: #fff;
+  }
+  body { display: flex; align-items: center; justify-content: center; }
+  #frame {
+    position: relative;
+    width: min(100vw, calc(100vh * 10 / 7));
+    height: min(100vh, calc(100vw * 7 / 10));
+    background: #000;
+    box-shadow: 0 0 0 4px #233056, 0 0 0 8px #11182e, 0 24px 60px rgba(0,0,0,0.65);
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%; height: 100%; display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .overlay {
+    position: absolute; inset: 0; z-index: 5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 18px; text-align: center;
+    background: rgba(8, 14, 32, 0.72);
+  }
+  .overlay.hidden { display: none; }
+  .panel {
+    background: #142247;
+    border: 3px solid #f8d838;
+    box-shadow: 0 0 0 3px #0a1028, inset 0 0 0 2px #2c4a8c, 8px 8px 0 rgba(0,0,0,0.45);
+    padding: 18px 26px;
+    max-width: 92%;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  h1 {
+    font-size: clamp(26px, 5.4vw, 58px);
+    letter-spacing: 2px;
+    color: #ffe838;
+    text-shadow: 0 3px 0 #d85800, 0 6px 0 #401800, 3px 0 0 #1b4fb8, -3px 0 0 #1b4fb8;
+    font-weight: 900;
+    line-height: 1.1;
+  }
+  h2 { font-size: clamp(18px, 3vw, 28px); color: #ffe838; text-shadow: 0 2px 0 #7a3000; }
+  .tag {
+    color: #7cf0ff; font-weight: bold; font-size: clamp(11px, 1.5vw, 15px);
+    letter-spacing: 3px; text-transform: uppercase;
+  }
+  .controls {
+    font-size: clamp(10px, 1.35vw, 14px); line-height: 1.55; color: #e8f0ff; text-align: left;
+    background: #0d1730; border: 2px solid #2c4a8c; padding: 9px 12px;
+  }
+  .controls b { color: #ffe838; }
+  .btn {
+    font-family: inherit; font-weight: 900; font-size: clamp(13px, 1.8vw, 18px);
+    color: #102048; background: #ffe838;
+    border: 3px solid #fff6b0; box-shadow: 0 4px 0 #b86c00, 0 0 0 3px #080c1c;
+    padding: 9px 22px; cursor: pointer; margin-top: 4px;
+  }
+  .btn:hover { background: #fff06a; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #b86c00, 0 0 0 3px #080c1c; }
+  .btn.secondary { background: #4cc3ff; border-color: #c8f4ff; box-shadow: 0 4px 0 #1860a8, 0 0 0 3px #080c1c; font-size: 13px; padding: 6px 14px; }
+  .zones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .statline { font-size: clamp(12px, 1.6vw, 16px); color: #e8f0ff; line-height: 1.6; }
+  .statline b { color: #ffe838; }
+  #touch {
+    position: absolute; inset: 0; pointer-events: none; z-index: 4;
+    display: none;
+  }
+  @media (pointer: coarse), (max-width: 700px) {
+    #touch.visible { display: block; }
+  }
+  .tbtn {
+    position: absolute; pointer-events: auto;
+    width: 11%; aspect-ratio: 1; max-width: 76px; min-width: 46px;
+    background: rgba(20, 34, 71, 0.72); color: #ffe838;
+    border: 3px solid rgba(255, 232, 56, 0.8);
+    font-family: inherit; font-weight: 900; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none; border-radius: 8px;
+  }
+  #tLeft { left: 3%; bottom: 5%; }
+  #tRight { left: 16%; bottom: 5%; }
+  #tDown { left: 29.5%; bottom: 5%; }
+  #tJump { right: 4%; bottom: 5%; width: 14%; color: #7cf0ff; border-color: rgba(124,240,255,0.85); }
+</style>
+</head>
+<body>
+<div id="frame">
+  <canvas id="game" width="320" height="224"></canvas>
+  <div id="touch">
+    <div class="tbtn" id="tLeft">◀</div>
+    <div class="tbtn" id="tRight">▶</div>
+    <div class="tbtn" id="tDown">▼</div>
+    <div class="tbtn" id="tJump">A</div>
+  </div>
+
+  <div class="overlay" id="menuOv">
+    <div class="panel">
+      <div class="tag">16-bit скоростной платформер</div>
+      <h1>КАК СОНИК</h1>
+      <div class="controls">
+        <b>← → / A D</b> — бежать &nbsp; <b>Space / Z / ↑</b> — прыжок<br>
+        <b>↓ / S на бегу</b> — кувырок (шар)<br>
+        <b>↓ + Space</b> несколько раз, отпусти <b>↓</b> — спин-дэш!<br>
+        <b>P / Esc</b> — пауза &nbsp; <b>M</b> — звук &nbsp; <b>R</b> — заново зону
+      </div>
+      <div class="statline">Разгоняйся и прокручивай петли, собирай кольца, разбивай мониторы!<br>Без колец удар отнимает жизнь. Всего 3 зоны.</div>
+      <button class="btn" id="startBtn">НАЧАТЬ ИГРУ</button>
+      <div class="zones">
+        <button class="btn secondary zoneBtn" data-z="0">Зона 1</button>
+        <button class="btn secondary zoneBtn" data-z="1">Зона 2</button>
+        <button class="btn secondary zoneBtn" data-z="2">Зона 3</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="pauseOv">
+    <div class="panel">
+      <h2>ПАУЗА</h2>
+      <div class="statline">Продолжить: <b>P</b> или <b>Esc</b></div>
+      <button class="btn" id="resumeBtn">ПРОДОЛЖИТЬ</button>
+      <button class="btn secondary" id="toMenuBtn">В главное меню</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="goalOv">
+    <div class="panel">
+      <div class="tag" id="goalTag">ЗОНА ПРОЙДЕНА</div>
+      <h2 id="goalTitle">ЗЕЛЁНЫЕ ХОЛМЫ</h2>
+      <div class="statline" id="goalStats"></div>
+      <button class="btn" id="nextBtn">ДАЛЬШЕ</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="overOv">
+    <div class="panel">
+      <h2 id="overTitle">ИГРА ОКОНЧЕНА</h2>
+      <div class="statline" id="overStats"></div>
+      <button class="btn" id="retryBtn">ЕЩЁ РАЗ</button>
+      <button class="btn secondary" id="overMenuBtn">В главное меню</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+(() => {
+  // =============================================================
+  // Basic setup
+  // =============================================================
+  const W = 320, H = 224;
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+  const mainCtx = ctx;
+
+  const UI = '"Courier New", Consolas, monospace';
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  let mode = 'menu'; // menu | playing | paused | goal | over | win
+  let clock = 0;
+  let zoneIndex = 0;
+  let level = null;
+  let score = 0;
+  let rings = 0;
+  let lives = 3;
+  let levelTime = 0;
+  function readBest() { try { return Number(localStorage.getItem('kakSonicBest') || 0) || 0; } catch (e) { return 0; } }
+  let bestScore = readBest();
+  let combo = 0;
+  let shake = 0;
+  let flash = 0;
+  let cardTimer = 0;       // zone title card
+  let goalTimer = 0;       // goal spin/clear animation timer
+  let goalBonuses = null;
+
+  // =============================================================
+  // Crisp pixel text (2-color thresholded offscreen bitmap, cached)
+  // =============================================================
+  const textCache = new Map();
+  const tmpA = document.createElement('canvas');
+  const tmpB = document.createElement('canvas');
+
+  function thresholdLayer(c, w, h, hex) {
+    c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, w, h);
+    return x;
+  }
+
+  function textSprite(text, color = '#ffe838', scale = 1, outline = '#101838', fontPx = 11) {
+    const key = text + '|' + color + '|' + scale + '|' + outline + '|' + fontPx;
+    if (textCache.has(key)) return textCache.get(key);
+    if (textCache.size > 600) textCache.clear();
+
+    const measure = document.createElement('canvas').getContext('2d');
+    measure.font = 'bold ' + fontPx + 'px ' + UI;
+    const mw = Math.ceil(measure.measureText(text).width) + 4;
+    const mh = fontPx + 6;
+    const w = Math.max(1, mw * scale), h = Math.max(1, mh * scale);
+
+    // shadow layer
+    const sCanvas = document.createElement('canvas');
+    sCanvas.width = w; sCanvas.height = h;
+    const sx = sCanvas.getContext('2d');
+    sx.font = 'bold ' + fontPx + 'px ' + UI;
+    sx.textBaseline = 'top';
+    for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1]]) {
+      sx.fillStyle = outline;
+      sx.fillText(text, 2 + dx, 2 + dy);
+    }
+
+    // main layer
+    const mCanvas = document.createElement('canvas');
+    mCanvas.width = w; mCanvas.height = h;
+    const mx = mCanvas.getContext('2d');
+    mx.font = 'bold ' + fontPx + 'px ' + UI;
+    mx.textBaseline = 'top';
+    mx.fillStyle = color;
+    mx.fillText(text, 2, 2);
+
+    // threshold alpha to pure pixels
+    const id = sx.getImageData(0, 0, w, h), d = id.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 115) { d[i] = 255; d[i+1] = 255; d[i+2] = 255; d[i+3] = 255; }
+      else d[i + 3] = 0;
+    }
+    sx.putImageData(id, 0, 0);
+    // tint via composite source-in on shadow color
+    sx.globalCompositeOperation = 'source-in';
+    sx.fillStyle = outline;
+    sx.fillRect(0, 0, w, h);
+    sx.globalCompositeOperation = 'source-over';
+
+    const idm = mx.getImageData(0, 0, w, h), dm = idm.data;
+    for (let i = 0; i < dm.length; i += 4) {
+      if (dm[i + 3] > 125) dm[i + 3] = 255; else dm[i + 3] = 0;
+    }
+    mx.putImageData(idm, 0, 0);
+    mx.globalCompositeOperation = 'source-in';
+    mx.fillStyle = color;
+    mx.fillRect(0, 0, w, h);
+    mx.globalCompositeOperation = 'source-over';
+
+    // compose
+    sx.drawImage(mCanvas, 0, 0);
+
+    // scale up with nearest neighbor for crispness
+    const out = document.createElement('canvas');
+    out.width = w * scale; out.height = h * scale;
+    const ox = out.getContext('2d');
+    ox.imageSmoothingEnabled = false;
+    ox.drawImage(sCanvas, 0, 0, out.width, out.height);
+    const spr = { img: out, w: out.width, h: out.height };
+    textCache.set(key, spr);
+    return spr;
+  }
+
+  function drawText(str, x, y, color = '#ffe838', scale = 1, align = 'left') {
+    if (!str && str !== 0) return;
+    const s = textSprite(String(str), color, scale);
+    const dx = align === 'center' ? Math.floor(x - s.w / 2) : (align === 'right' ? Math.floor(x - s.w) : Math.floor(x));
+    ctx.drawImage(s.img, dx, Math.floor(y));
+  }
+
+  // =============================================================
+  // WebAudio chiptune sound & music (all original synthesis)
+  // =============================================================
+  let ac = null;
+  let master = null;
+  let muted = false;
+  let noiseBuf = null;
+  let ringFlip = false;
+
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC();
+    master = ac.createGain();
+    master.gain.value = muted ? 0 : 0.5;
+    master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+
+  function setMuted(m) {
+    muted = m;
+    if (master) master.gain.value = muted ? 0 : 0.5;
+  }
+
+  function tone(type, f0, f1, dur, vol = 0.15, delay = 0) {
+    if (!ac || muted) return;
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(Math.max(20, f0), t);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.01);
+  }
+
+  function noise(dur, vol = 0.12, freq = 1200, delay = 0) {
+    if (!ac || muted || !noiseBuf) return;
+    const t = ac.currentTime + delay;
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuf;
+    const filt = ac.createBiquadFilter();
+    filt.type = 'bandpass'; filt.frequency.value = freq; filt.Q.value = 0.8;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(filt); filt.connect(g); g.connect(master);
+    src.start(t); src.stop(t + dur + 0.01);
+  }
+
+  function sfx(name) {
+    if (!ac || muted) return;
+    switch (name) {
+      case 'jump': tone('square', 240, 640, 0.14, 0.11); break;
+      case 'ring': {
+        ringFlip = !ringFlip;
+        const f = ringFlip ? 1318 : 1568;
+        tone('sine', f, f, 0.11, 0.2);
+        tone('sine', f * 1.25, f * 1.25, 0.22, 0.14, 0.06);
+        break;
+      }
+      case 'roll': tone('triangle', 320, 160, 0.12, 0.12); break;
+      case 'rev': tone('square', 180, 420, 0.09, 0.09); noise(0.06, 0.05, 2200); break;
+      case 'dash': noise(0.24, 0.18, 1400); tone('sawtooth', 160, 520, 0.2, 0.1); break;
+      case 'spring': tone('square', 220, 880, 0.22, 0.13); tone('triangle', 440, 990, 0.18, 0.12, 0.03); break;
+      case 'bump': tone('square', 520, 1040, 0.1, 0.12); tone('triangle', 780, 390, 0.12, 0.14, 0.02); break;
+      case 'land': noise(0.06, 0.06, 600); break;
+      case 'pop': noise(0.16, 0.2, 900); tone('square', 520, 110, 0.18, 0.12); break;
+      case 'hurt': tone('sawtooth', 660, 180, 0.28, 0.16); tone('square', 520, 140, 0.25, 0.1, 0.05); noise(0.2, 0.12, 800); break;
+      case 'shield': tone('sine', 300, 900, 0.18, 0.16); tone('triangle', 600, 1200, 0.16, 0.12, 0.06); break;
+      case 'checkpoint': tone('square', 660, 660, 0.09, 0.1); tone('square', 880, 880, 0.09, 0.1, 0.08); tone('square', 1320, 1320, 0.2, 0.1, 0.16); break;
+      case 'power': [523,659,784,1046].forEach((f,i)=>tone('square', f, f, 0.09, 0.11, i*0.06)); break;
+      case 'lifeup': [523,659,784,1046,784,1046,1318].forEach((f,i)=>tone('square', f, f, 0.11, 0.11, i*0.08)); break;
+      case 'skid': noise(0.1, 0.06, 3000); break;
+      case 'die': [660, 587, 523, 440, 349].forEach((f,i)=>tone('square', f, f*0.96, 0.16, 0.12, i*0.11)); break;
+      case 'sign': tone('square', 400, 900, 0.08, 0.1); break;
+      case 'clear': {
+        const seq = [[523,0],[659,0.11],[784,0.22],[1046,0.33],[784,0.5],[1046,0.62],[1318,0.8]];
+        seq.forEach(([f, d]) => { tone('square', f, f, 0.16, 0.12, d); tone('triangle', f/2, f/2, 0.18, 0.14, d); });
+        break;
+      }
+      case 'click': tone('square', 880, 880, 0.05, 0.08); break;
+    }
+  }
+
+  // --- Original chiptune loop (C - G - Am - Em - F - C - Dm - G) ---
+  const NOTE_BASE = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+  function noteMidi(name) {
+    if (!name || name === '.') return 0;
+    const m = name.match(/^([A-G]#?)(-?\d)$/);
+    if (!m) return 0;
+    const base = NOTE_BASE[m[1][0]] + (m[1].includes('#') ? 1 : 0);
+    return (Number(m[2]) + 1) * 12 + base;
+  }
+  function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  const BARS = [
+    { bass: 'C2', lead: ['E5','.','G5','.','C6','.','G5','E5','D5','.','E5','.','G5','.','.','.'] },
+    { bass: 'G2', lead: ['D5','.','G5','.','B5','.','G5','D5','E5','.','D5','B4','G4','.','A4','B4'] },
+    { bass: 'A2', lead: ['C5','.','E5','.','A5','.','E5','C5','D5','.','E5','D5','C5','B4','A4','.'] },
+    { bass: 'E2', lead: ['B4','.','E5','.','G5','.','E5','B4','C5','D5','E5','.','G5','.','B5','.'] },
+    { bass: 'F2', lead: ['A5','.','F5','C5','F5','.','A5','.','C6','.','A5','F5','D5','.','F5','.'] },
+    { bass: 'C2', lead: ['E5','.','C5','G5','E5','.','C5','E5','G5','.','E5','G5','C6','.','.','.'] },
+    { bass: 'D2', lead: ['D5','F5','A5','.','F5','A5','D6','.','C6','A5','F5','A5','G5','.','B5','.'] },
+    { bass: 'G2', lead: ['G5','.','B5','D6','G5','.','F5','D5','E5','D5','C5','B4','G4','.','D5','G4'] }
+  ];
+  const STEPS_PER_BAR = 16;
+  const TOTAL_STEPS = BARS.length * STEPS_PER_BAR;
+  const leadMidi = new Array(TOTAL_STEPS).fill(0);
+  BARS.forEach((b, bi) => b.lead.forEach((n, si) => { leadMidi[bi * STEPS_PER_BAR + si] = noteMidi(n); }));
+
+  let musicStep = 0;
+  let nextStepTime = 0;
+  let musicTimer = null;
+
+  function scheduleMusic() {
+    if (!ac || muted || mode !== 'playing' || (player && player.dead)) return;
+    const theme = ZONE_THEMES[zoneIndex] || ZONE_THEMES[0];
+    const stepDur = 60 / theme.musicRate / 4;
+    const tr = theme.transpose;
+    const leadType = zoneIndex === 1 ? 'sawtooth' : 'square';
+    if (nextStepTime < ac.currentTime - 0.05) nextStepTime = ac.currentTime + 0.02;
+    while (nextStepTime < ac.currentTime + 0.14) {
+      const s = musicStep % TOTAL_STEPS;
+      const bar = BARS[Math.floor(s / STEPS_PER_BAR)];
+      const inBar = s % STEPS_PER_BAR;
+      const delay = Math.max(0, nextStepTime - ac.currentTime);
+      // lead
+      const lm = leadMidi[s];
+      if (lm) tone(leadType, midiFreq(lm) * tr, midiFreq(lm) * tr, stepDur * 0.85, leadType === 'sawtooth' ? 0.038 : 0.055, delay);
+      // bass triangle eighth-note octave bounce
+      if (inBar % 2 === 0) {
+        const bm = noteMidi(bar.bass) + (inBar % 4 === 2 ? 12 : 0);
+        tone('triangle', midiFreq(bm) * tr, midiFreq(bm) * tr, stepDur * 1.7, 0.16, delay);
+      }
+      // percussion
+      if (inBar === 0 || inBar === 8 || (bar.bass === 'G2' && inBar === 10)) {
+        tone('triangle', 140, 42, 0.11, 0.22, delay);
+      }
+      if (inBar === 4 || inBar === 12) noise(0.09, 0.09, 1800, delay);
+      if (inBar % 2 === 0) noise(0.03, 0.028, 6500, delay);
+      nextStepTime += stepDur;
+      musicStep++;
+    }
+  }
+
+  function startMusic() {
+    initAudio();
+    if (!ac) return;
+    if (musicTimer) clearInterval(musicTimer);
+    musicStep = 0;
+    nextStepTime = ac.currentTime + 0.05;
+    musicTimer = setInterval(scheduleMusic, 40);
+  }
+  function stopMusic() {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  }
+
+  // =============================================================
+  // Input
+  // =============================================================
+  const keys = {};
+  const touch = { left: false, right: false, down: false, jump: false };
+  const input = {
+    get left() { return !!(keys.ArrowLeft || keys.KeyA || touch.left); },
+    get right() { return !!(keys.ArrowRight || keys.KeyD || touch.right); },
+    get down() { return !!(keys.ArrowDown || keys.KeyS || touch.down); },
+    get jump() { return !!(keys.Space || keys.KeyZ || keys.KeyJ || keys.ArrowUp || keys.KeyW || touch.jump); },
+    jumpPressed: false,
+    jumpReleased: false
+  };
+
+  function codeOf(e) {
+    return e.code || (e.key === ' ' ? 'Space' : '');
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const c = codeOf(e);
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(c)) e.preventDefault();
+    if (e.isTrusted && window.__blockTrusted) return;
+    const first = !keys[c];
+    keys[c] = true;
+    if (!first) return;
+
+    if (c === 'KeyM') { setMuted(!muted); return; }
+
+    if (mode === 'menu') {
+      if (c === 'Enter' || c === 'Space') startGame(0);
+      return;
+    }
+    if (mode === 'over' || mode === 'win') {
+      if (c === 'Enter' || c === 'Space') restartAll();
+      return;
+    }
+    if (mode === 'goal') {
+      if ((c === 'Enter' || c === 'Space') && goalBonuses && goalBonuses.shown) nextZone();
+      return;
+    }
+    if (c === 'KeyP' || c === 'Escape') {
+      if (mode === 'playing') setPaused(true);
+      else if (mode === 'paused') setPaused(false);
+      return;
+    }
+    if (mode !== 'playing') return;
+    if (c === 'KeyR') { respawnAtCheckpoint(true); return; }
+    if (c === 'Space' || c === 'KeyZ' || c === 'KeyJ' || c === 'ArrowUp' || c === 'KeyW') {
+      input.jumpPressed = true;
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const c = codeOf(e);
+    keys[c] = false;
+    if (['Space','KeyZ','KeyJ','ArrowUp','KeyW'].includes(c)) input.jumpReleased = true;
+  });
+  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+  function bindTouch(id, prop) {
+    const el = document.getElementById(id);
+    const on = (e) => {
+      e.preventDefault(); initAudio();
+      touch[prop] = true;
+      if (prop === 'jump') input.jumpPressed = true;
+    };
+    const off = (e) => {
+      e.preventDefault();
+      if (touch[prop] && prop === 'jump') input.jumpReleased = true;
+      touch[prop] = false;
+    };
+    el.addEventListener('pointerdown', on);
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointercancel', off);
+    el.addEventListener('pointerleave', off);
+  }
+  bindTouch('tLeft', 'left');
+  bindTouch('tRight', 'right');
+  bindTouch('tDown', 'down');
+  bindTouch('tJump', 'jump');
+
+  // =============================================================
+  // Pixel-art primitives (integer scanlines -> zero anti-aliasing)
+  // =============================================================
+  const PAL = {
+    ink: '#101020',
+    blueD: '#142888', blue: '#2050e8', blueL: '#4890ff', blueS: '#9cd0ff',
+    skin: '#f8c090', skinD: '#d88850',
+    white: '#ffffff', whiteD: '#c4d0ec',
+    red: '#e82020', redD: '#9c1018', redL: '#ff6050',
+    goldD: '#a85800', gold: '#f8b800', goldL: '#ffe868', goldS: '#fffbe0',
+    greenD: '#106800', green: '#20a810', greenL: '#48d828', greenS: '#a8ff58',
+    greyD: '#384058', grey: '#707c9c', greyL: '#b4c0dc', greyS: '#e8f0ff',
+    pink: '#ff40c8', cyan: '#40f0ff', orange: '#ff8820'
+  };
+
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
+    return c;
+  }
+  function pctx(c) {
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    return g;
+  }
+  function bake(w, h, fn) {
+    const c = makeCanvas(w, h);
+    const g = pctx(c);
+    fn(g, c.width, c.height);
+    return c;
+  }
+  function pRect(g, x, y, w, h, col) {
+    if (w <= 0 || h <= 0) return;
+    g.fillStyle = col;
+    g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+  function pLine(g, x0, y0, x1, y1, col) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    g.fillStyle = col;
+    for (;;) {
+      g.fillRect(x0, y0, 1, 1);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+  function pEllipse(g, cx, cy, rx, ry, col) {
+    if (rx <= 0 || ry <= 0) return;
+    g.fillStyle = col;
+    for (let y = -Math.ceil(ry); y <= Math.ceil(ry); y++) {
+      const t = (y * y) / (ry * ry);
+      if (t > 1) continue;
+      const w = Math.floor(rx * Math.sqrt(1 - t));
+      g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1);
+    }
+  }
+  function pCircle(g, cx, cy, r, col) { pEllipse(g, cx, cy, r, r, col); }
+  function pPoly(g, pts, col) {
+    g.fillStyle = col;
+    let minY = Infinity, maxY = -Infinity;
+    for (const p of pts) { minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }
+    for (let y = Math.floor(minY); y <= Math.ceil(maxY); y++) {
+      const xs = [];
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const yi = pts[i][1], yj = pts[j][1];
+        if ((yi <= y && yj > y) || (yj <= y && yi > y)) {
+          xs.push(pts[i][0] + (y - yi) * (pts[j][0] - pts[i][0]) / (yj - yi));
+        }
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const x0 = Math.round(xs[k]), x1 = Math.round(xs[k + 1]);
+        if (x1 >= x0) g.fillRect(x0, y, x1 - x0 + 1, 1);
+      }
+    }
+  }
+  function flipCanvas(c) {
+    return bake(c.width, c.height, (g) => {
+      g.translate(c.width, 0);
+      g.scale(-1, 1);
+      g.drawImage(c, 0, 0);
+    });
+  }
+  function rotFrames(c, n) {
+    const out = [];
+    const S = Math.ceil(Math.hypot(c.width, c.height)) + 2;
+    for (let i = 0; i < n; i++) {
+      const ang = i * TAU / n;
+      out.push(bake(S, S, (g) => {
+        g.translate(S / 2, S / 2);
+        g.rotate(ang);
+        g.drawImage(c, -c.width / 2, -c.height / 2);
+      }));
+    }
+    return out;
+  }
+
+  // =============================================================
+  // Character sprites (original blue speedster, 36x36 frames)
+  // Center of canvas = body center (px, py). Standing feet near bottom.
+  // =============================================================
+  function pShoe(g, x, y) {
+    x = Math.round(x); y = Math.round(y);
+    pEllipse(g, x, y - 3, 6, 3.4, PAL.ink);
+    pEllipse(g, x, y - 3, 5, 2.6, PAL.red);
+    pRect(g, x - 4, y - 5, 7, 1, PAL.redL);
+    pRect(g, x - 1, y - 5, 2, 5, PAL.white);
+    pRect(g, x - 5, y - 1, 10, 1, PAL.whiteD);
+  }
+  function pGlove(g, x, y) {
+    x = Math.round(x); y = Math.round(y);
+    pCircle(g, x, y, 3.4, PAL.ink);
+    pCircle(g, x, y - 0.5, 2.7, PAL.white);
+    pRect(g, x - 2, y + 1, 4, 1, PAL.whiteD);
+  }
+  function drawLimb(g, x0, y0, x1, y1, col, w) {
+    pLine(g, x0, y0, x1, y1, col);
+    if (w > 1) pLine(g, x0 + 1, y0, x1 + 1, y1, col);
+  }
+
+  function drawHedge(g, pose, f) {
+    // f: frame index
+    let bob = 0, lean = 0;
+    let hipX = 17, hipY = 24, headX = 19, headY = 10, torsoX = 17, torsoY = 20;
+    let footA = [13, 31], footB = [21, 31];   // back, front
+    let handA = [11, 23], handB = [25, 22];   // back, front
+    let quillSweep = 0;
+
+    if (pose === 'idle') {
+      bob = f % 2;
+      hipY += bob; torsoY += bob; headY += bob;
+      footA = [12, 31]; footB = [21, 31];
+      handA = [11, 23 + bob]; handB = [23, 23 + bob];
+    } else if (pose === 'run') {
+      const tab = [
+        [[10, 27], [26, 30], [9, 24], [25, 18], -1],
+        [[11, 30], [24, 25], [11, 26], [23, 21], 0],
+        [[13, 28], [21, 25], [13, 24], [20, 24], 1],
+        [[25, 27], [10, 30], [25, 18], [9, 24], 1],
+        [[23, 25], [12, 30], [23, 21], [11, 26], 0],
+        [[20, 25], [13, 28], [20, 24], [13, 24], -1]
+      ][f % 6];
+      footA = tab[0]; footB = tab[1]; handA = tab[2]; handB = tab[3]; bob = tab[4];
+      hipY += bob; torsoY += bob; headY += bob;
+      lean = 2; hipX += 1; torsoX += 1; headX += 1;
+      quillSweep = 2;
+    } else if (pose === 'dash') {
+      hipX = 19; hipY = 24; torsoX = 20; torsoY = 20; headX = 23; headY = 11;
+      quillSweep = 7;
+      handA = [6, 19]; handB = [9, 22];
+    } else if (pose === 'skid') {
+      hipX = 16; hipY = 24; torsoX = 15; torsoY = 20; headX = 16; headY = 10;
+      footA = [10, 31]; footB = [28, 30]; handA = [6, 18]; handB = [10, 16];
+      quillSweep = 1;
+    } else if (pose === 'spring') {
+      hipX = 17; hipY = 23; torsoX = 17; torsoY = 19; headX = 18; headY = 9;
+      footA = [8, 29]; footB = [28, 28]; handA = [5, 14]; handB = [30, 13];
+    } else if (pose === 'hurt' || pose === 'dead') {
+      hipX = 17; hipY = 23; torsoX = 16; torsoY = 19; headX = 16; headY = 9;
+      footA = [12, 30]; footB = [24, 29]; handA = [6, 9]; handB = [28, 8];
+    } else if (pose === 'victory') {
+      hipX = 17; hipY = 24; torsoX = 17; torsoY = 20; headX = 18; headY = 10;
+      footA = [13, 31]; footB = [22, 31]; handA = [11, 23]; handB = [26, 4];
+    } else if (pose === 'duck') {
+      hipX = 17; hipY = 27; torsoX = 18; torsoY = 24; headX = 21; headY = 17;
+      footA = [12, 31]; footB = [24, 31]; handA = [14, 29]; handB = [25, 29];
+      quillSweep = 4;
+    }
+
+    if (pose === 'dash') {
+      // Legs figure-8 speed blur
+      for (let i = 0; i < 18; i++) {
+        const t = i / 18 * TAU + f * 1.4;
+        const lx = 18 + Math.cos(t) * 11;
+        const ly = 28 + Math.sin(t * 2) * 4;
+        pEllipse(g, lx, ly, 3.6, 2.6, (i + f) % 2 ? PAL.red : PAL.redD);
+        if (i % 3 === 0) pRect(g, lx - 2, ly - 1, 3, 1, PAL.white);
+      }
+    } else {
+      // Legs (behind body)
+      drawLimb(g, hipX - 1, hipY, footA[0], footA[1] - 3, PAL.blueD, 2);
+      drawLimb(g, hipX + 1, hipY, footB[0], footB[1] - 3, PAL.blue, 2);
+    }
+
+    // Back arm
+    drawLimb(g, torsoX - 1, torsoY - 1, handA[0], handA[1], PAL.skinD, 2);
+
+    // Quills (behind head, sweeping back-left)
+    const qx = headX - 4, qy = headY, qs = quillSweep;
+    const quills = [
+      [[qx + 2, qy - 5], [qx - 11 - qs, qy - 8 + qs], [qx, qy + 1]],
+      [[qx, qy - 1], [qx - 14 - qs, qy + 1 + qs * 0.5], [qx + 1, qy + 6]],
+      [[qx + 1, qy + 4], [qx - 11 - qs * 0.7, qy + 10 + qs * 0.4], [qx + 4, qy + 9]]
+    ];
+    for (const q of quills) {
+      pPoly(g, q, PAL.ink);
+      const c = q.map(([x, y]) => [x + 1, y]);
+      pPoly(g, c, PAL.blueD);
+      const inner = [[q[0][0], q[0][1] + 1], [q[1][0] + 2, q[1][1] + 1], [q[2][0], q[2][1]]];
+      pPoly(g, inner, PAL.blue);
+    }
+
+    // Torso + belly
+    pEllipse(g, torsoX, torsoY, 7, 7, PAL.ink);
+    pEllipse(g, torsoX, torsoY, 6, 6, PAL.blue);
+    pEllipse(g, torsoX - 2, torsoY - 2, 4, 3, PAL.blueL);
+    pEllipse(g, torsoX + 2, torsoY + 1, 4, 4.5, PAL.skin);
+
+    // Head
+    pCircle(g, headX, headY, 8.5, PAL.ink);
+    pCircle(g, headX, headY, 7.6, PAL.blue);
+    pEllipse(g, headX - 2, headY - 4, 4, 2, PAL.blueL);
+    // Ear
+    pPoly(g, [[headX - 6, headY - 4], [headX - 5, headY - 11], [headX, headY - 6]], PAL.ink);
+    pPoly(g, [[headX - 5, headY - 5], [headX - 4, headY - 9], [headX - 1, headY - 6]], PAL.blue);
+    pPoly(g, [[headX - 4, headY - 5], [headX - 4, headY - 7], [headX - 2, headY - 5]], PAL.skin);
+    // Muzzle + nose
+    pEllipse(g, headX + 4, headY + 3, 5.5, 4, PAL.ink);
+    pEllipse(g, headX + 4, headY + 3, 4.8, 3.4, PAL.skin);
+    pRect(g, headX + 4, headY + 4, 4, 1, PAL.skinD);
+    pCircle(g, headX + 9, headY + 1, 1.8, PAL.ink);
+    // Eye
+    if (pose === 'dead') {
+      pLine(g, headX + 3, headY - 3, headX + 7, headY + 1, PAL.white);
+      pLine(g, headX + 7, headY - 3, headX + 3, headY + 1, PAL.white);
+    } else {
+      pEllipse(g, headX + 4, headY - 1, 3, 4, PAL.white);
+      pRect(g, headX + 5, headY - 3, 2, 5, PAL.ink);
+      pRect(g, headX + 5, headY - 3, 1, 1, PAL.white);
+      pLine(g, headX + 1, headY - 5, headX + 6, headY - 5, PAL.blueD);
+    }
+
+    // Front arm + gloves + shoes
+    if (pose !== 'dash') drawLimb(g, torsoX + 2, torsoY - 1, handB[0], handB[1], PAL.skin, 2);
+    pGlove(g, handA[0], handA[1]);
+    pGlove(g, handB[0], handB[1]);
+    if (pose !== 'dash') {
+      pShoe(g, footA[0], footA[1]);
+      pShoe(g, footB[0], footB[1]);
+    }
+  }
+
+  function drawBall(g, f) {
+    const cx = 18, cy = 18;
+    pCircle(g, cx, cy, 11.5, PAL.ink);
+    pCircle(g, cx, cy, 10.5, PAL.blueD);
+    pCircle(g, cx, cy, 9.6, PAL.blue);
+    const a = f * TAU / 8;
+    // tan belly sector
+    const bx = cx + Math.cos(a) * 4.5, by = cy + Math.sin(a) * 4.5;
+    pCircle(g, bx, by, 4.8, PAL.skin);
+    // blue quill streaks rotating
+    const s1 = a + 2.2, s2 = a + 4.1;
+    pLine(g, cx + Math.cos(s1) * 2, cy + Math.sin(s1) * 2, cx + Math.cos(s1) * 9, cy + Math.sin(s1) * 9, PAL.blueD);
+    pLine(g, cx + Math.cos(s2) * 3, cy + Math.sin(s2) * 3, cx + Math.cos(s2) * 9, cy + Math.sin(s2) * 9, PAL.blueL);
+    // glove & shoe glimpse
+    pCircle(g, cx + Math.cos(a + 3.5) * 7, cy + Math.sin(a + 3.5) * 7, 2, PAL.white);
+    pRect(g, cx + Math.cos(a + 1.2) * 7 - 1, cy + Math.sin(a + 1.2) * 7 - 1, 3, 3, PAL.red);
+    pRect(g, cx - 6, cy - 7, 3, 2, PAL.blueS);
+  }
+
+  const SPR = {
+    idle: [0, 1].map(f => bake(36, 36, g => drawHedge(g, 'idle', f))),
+    run: [0, 1, 2, 3, 4, 5].map(f => bake(36, 36, g => drawHedge(g, 'run', f))),
+    dash: [0, 1, 2, 3].map(f => bake(36, 36, g => drawHedge(g, 'dash', f))),
+    skid: [bake(36, 36, g => drawHedge(g, 'skid', 0))],
+    spring: [bake(36, 36, g => drawHedge(g, 'spring', 0))],
+    hurt: [bake(36, 36, g => drawHedge(g, 'hurt', 0))],
+    dead: [bake(36, 36, g => drawHedge(g, 'dead', 0))],
+    victory: [bake(36, 36, g => drawHedge(g, 'victory', 0))],
+    duck: [bake(36, 36, g => drawHedge(g, 'duck', 0))],
+    ball: [0, 1, 2, 3, 4, 5, 6, 7].map(f => bake(36, 36, g => drawBall(g, f)))
+  };
+  SPR.runL = SPR.run.map(flipCanvas);
+  SPR.idleL = SPR.idle.map(flipCanvas);
+  SPR.dashL = SPR.dash.map(flipCanvas);
+  SPR.skidL = SPR.skid.map(flipCanvas);
+  SPR.springL = SPR.spring.map(flipCanvas);
+  SPR.hurtL = SPR.hurt.map(flipCanvas);
+  SPR.deadL = SPR.dead.map(flipCanvas);
+  SPR.victoryL = SPR.victory.map(flipCanvas);
+  SPR.duckL = SPR.duck.map(flipCanvas);
+
+  // Pre-rotated 16-angle run frames for slopes
+  const RUN_ROT_R = SPR.run.map(c => rotFrames(c, 16));
+  const RUN_ROT_L = SPR.run.map(c => rotFrames(c, 16).map(flipCanvas));
+  const IDLE_ROT_R = rotFrames(SPR.idle[0], 16);
+  const IDLE_ROT_L = IDLE_ROT_R.map(flipCanvas);
+
+  // =============================================================
+  // Rings, monitors, springs, bumpers, dash pads, checkpoints, signpost
+  // =============================================================
+  function drawRingFrame(g, rx) {
+    const cx = 8, cy = 8, ry = 7;
+    for (let y = -8; y <= 8; y++) {
+      for (let x = -8; x <= 8; x++) {
+        const dOut = (x * x) / (rx * rx) + (y * y) / (ry * ry);
+        const irx = Math.max(0.6, rx - 2.7), iry = ry - 2.7;
+        const dIn = (x * x) / (irx * irx) + (y * y) / (iry * iry);
+        if (dOut <= 1.05 && dIn >= 0.95) {
+          let col = PAL.gold;
+          if (x + y < -3) col = PAL.goldL;
+          if (x + y > 4) col = PAL.goldD;
+          if (x < -rx * 0.4 && y < -ry * 0.2 && dIn < 2.2) col = PAL.goldS;
+          g.fillStyle = col;
+          g.fillRect(cx + x, cy + y, 1, 1);
+        }
+      }
+    }
+  }
+  const RING_SPR = [7, 5, 2, 5].map(rx => bake(16, 16, g => drawRingFrame(g, rx)));
+
+  const MON_TYPES = ['ring', 'shield', 'speed', 'invinc', 'life', 'trap'];
+  function drawMonitorIcon(g, type) {
+    const cx = 12, cy = 11;
+    if (type === 'ring') {
+      pEllipse(g, cx, cy, 5, 5.5, PAL.goldD);
+      pEllipse(g, cx, cy, 4, 4.5, PAL.goldL);
+      pEllipse(g, cx, cy, 2, 2.5, '#183878');
+    } else if (type === 'shield') {
+      pCircle(g, cx, cy, 5.5, '#40c8ff');
+      pCircle(g, cx, cy, 4, '#98ecff');
+      pCircle(g, cx, cy, 2, '#183878');
+      pRect(g, cx - 3, cy - 4, 2, 2, PAL.white);
+    } else if (type === 'speed') {
+      pEllipse(g, cx - 1, cy + 1, 5, 3, PAL.red);
+      pRect(g, cx - 2, cy - 1, 2, 3, PAL.white);
+      pLine(g, cx - 6, cy - 2, cx - 2, cy - 2, PAL.goldL);
+      pLine(g, cx - 7, cy + 1, cx - 3, cy + 1, PAL.goldL);
+      pLine(g, cx - 5, cy + 4, cx - 1, cy + 4, PAL.goldL);
+    } else if (type === 'invinc') {
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + i * TAU / 5;
+        pPoly(g, [[cx, cy], [cx + Math.cos(a - 0.3) * 3, cy + Math.sin(a - 0.3) * 3], [cx + Math.cos(a) * 6.5, cy + Math.sin(a) * 6.5], [cx + Math.cos(a + 0.3) * 3, cy + Math.sin(a + 0.3) * 3]], PAL.goldL);
+      }
+      pCircle(g, cx, cy, 2, PAL.goldS);
+    } else if (type === 'life') {
+      pCircle(g, cx, cy, 5.5, PAL.blue);
+      pPoly(g, [[cx - 3, cy - 2], [cx - 9, cy - 4], [cx - 4, cy + 2]], PAL.blue);
+      pPoly(g, [[cx - 4, cy + 1], [cx - 8, cy + 4], [cx - 1, cy + 4]], PAL.blueD);
+      pEllipse(g, cx + 2, cy + 2, 3, 2.2, PAL.skin);
+      pRect(g, cx + 2, cy - 2, 2, 3, PAL.ink);
+    } else if (type === 'trap') {
+      pCircle(g, cx, cy, 5.5, '#e83838');
+      pRect(g, cx - 4, cy - 3, 8, 3, PAL.greyL);
+      pRect(g, cx - 3, cy - 2, 2, 1, '#e83838');
+      pRect(g, cx + 1, cy - 2, 2, 1, '#e83838');
+      pLine(g, cx - 4, cy + 3, cx, cy + 1, '#603810');
+      pLine(g, cx, cy + 1, cx + 4, cy + 3, '#603810');
+    }
+  }
+  const MON_SPR = {};
+  for (const t of MON_TYPES) {
+    MON_SPR[t] = bake(24, 24, (g) => {
+      pRect(g, 1, 2, 22, 22, PAL.ink);
+      pRect(g, 2, 3, 20, 20, PAL.grey);
+      pRect(g, 2, 3, 20, 2, PAL.greyL);
+      pRect(g, 2, 3, 2, 20, PAL.greyL);
+      pRect(g, 20, 5, 2, 18, PAL.greyD);
+      pRect(g, 2, 21, 20, 2, PAL.greyD);
+      pRect(g, 0, 22, 24, 2, PAL.ink);
+      // screen
+      const scr = t === 'trap' ? '#481838' : '#183878';
+      pRect(g, 4, 5, 16, 13, '#101828');
+      pRect(g, 5, 6, 14, 11, scr);
+      pRect(g, 5, 6, 14, 1, t === 'trap' ? '#883868' : '#2858a8');
+      drawMonitorIcon(g, t);
+      pRect(g, 6, 7, 3, 1, 'rgba(255,255,255,0.6)');
+      // rivets
+      pRect(g, 3, 4, 1, 1, PAL.ink); pRect(g, 20, 4, 1, 1, PAL.ink);
+    });
+  }
+
+  function makeSpring(topCol, stripeCol, angDeg) {
+    const base = bake(24, 24, (g) => {
+      // drawn pointing UP, base at y=21, top plate at y=4
+      pRect(g, 3, 19, 18, 4, PAL.ink);
+      pRect(g, 4, 20, 16, 2, PAL.greyD);
+      pRect(g, 6, 15, 12, 5, PAL.greyL);
+      pLine(g, 6, 19, 17, 15, stripeCol);
+      pLine(g, 6, 18, 17, 14, stripeCol);
+      pRect(g, 3, 3, 18, 6, PAL.ink);
+      pRect(g, 4, 4, 16, 4, topCol);
+      pRect(g, 4, 4, 16, 1, PAL.white);
+    });
+    return bake(32, 32, (g) => {
+      g.imageSmoothingEnabled = false;
+      g.translate(16, 16);
+      g.rotate(angDeg * Math.PI / 180);
+      g.drawImage(base, -12, -13);
+    });
+  }
+  const SPRING_SPR = {
+    upY: [makeSpring(PAL.goldL, PAL.red, 0), makeSpring(PAL.goldL, PAL.red, 0)],
+    upR: [makeSpring(PAL.redL, PAL.white, 0), makeSpring(PAL.redL, PAL.white, 0)],
+    right: makeSpring(PAL.goldL, PAL.red, 90),
+    left: makeSpring(PAL.goldL, PAL.red, -90),
+    diagR: makeSpring(PAL.goldL, PAL.red, 45),
+    diagL: makeSpring(PAL.goldL, PAL.red, -45)
+  };
+
+  const BUMPER_SPR = [false, true].map(lit => bake(28, 28, (g) => {
+    pCircle(g, 14, 14, 13, PAL.ink);
+    pCircle(g, 14, 14, 12, lit ? PAL.goldL : '#ff3888');
+    pCircle(g, 14, 14, 9, '#2858e8');
+    pCircle(g, 14, 14, 7, lit ? '#fff8b0' : '#58b8ff');
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * TAU / 5;
+      pPoly(g, [[14, 14], [14 + Math.cos(a - 0.32) * 2.5, 14 + Math.sin(a - 0.32) * 2.5], [14 + Math.cos(a) * 6, 14 + Math.sin(a) * 6], [14 + Math.cos(a + 0.32) * 2.5, 14 + Math.sin(a + 0.32) * 2.5]], lit ? '#ff8820' : PAL.white);
+    }
+  }));
+
+  const DASH_SPR = [0, 1, 2].map(f => bake(32, 12, (g) => {
+    pRect(g, 0, 0, 32, 12, PAL.ink);
+    pRect(g, 1, 2, 30, 9, '#384058');
+    pRect(g, 1, 2, 30, 2, '#586888');
+    for (let i = 0; i < 3; i++) {
+      const on = (i === f);
+      const x = 5 + i * 8;
+      pPoly(g, [[x, 4], [x + 4, 6], [x, 8], [x + 2, 6]], on ? PAL.goldL : '#b87818');
+    }
+  }));
+  const DASH_SPR_L = DASH_SPR.map(flipCanvas);
+
+  function makeCheckpoint(on) {
+    return bake(20, 48, (g) => {
+      pRect(g, 5, 41, 10, 6, PAL.ink);
+      pRect(g, 6, 42, 8, 4, PAL.grey);
+      pRect(g, 9, 12, 3, 30, PAL.greyD);
+      pRect(g, 9, 12, 1, 30, PAL.greyL);
+      pCircle(g, 10, 9, 7, PAL.ink);
+      pCircle(g, 10, 9, 5.5, on ? PAL.red : '#3860c8');
+      pCircle(g, 10, 9, 3.5, on ? '#ffb850' : '#78a8ff');
+      if (on) pRect(g, 8, 6, 2, 2, PAL.white);
+    });
+  }
+  const CP_SPR = [makeCheckpoint(false), makeCheckpoint(true)];
+
+  // Signpost frames (spin widths), front = hero, back = robot
+  function makeSignFrame(w, face) {
+    return bake(40, 64, (g) => {
+      pRect(g, 18, 20, 4, 42, PAL.ink);
+      pRect(g, 19, 20, 2, 42, PAL.greyL);
+      pRect(g, 14, 59, 12, 4, PAL.ink);
+      const x0 = Math.round(20 - w / 2);
+      pRect(g, x0 - 1, 3, w + 2, 32, PAL.ink);
+      pRect(g, x0, 4, w, 30, face === 'hero' ? '#2858d8' : '#c83030');
+      if (w >= 22) {
+        pRect(g, x0 + 2, 6, w - 4, 2, 'rgba(255,255,255,0.45)');
+        const cx = 20;
+        if (face === 'hero') {
+          pCircle(g, cx, 19, 9, PAL.blue);
+          pPoly(g, [[cx - 4, 14], [cx - 14, 12], [cx - 6, 20]], PAL.blueD);
+          pEllipse(g, cx + 3, 21, 4, 3, PAL.skin);
+          pRect(g, cx + 3, 15, 2, 4, PAL.ink);
+          pCircle(g, cx + 7, 19, 1.5, PAL.ink);
+        } else {
+          pCircle(g, cx, 19, 9, '#f8c090');
+          pRect(g, cx - 8, 12, 16, 4, PAL.greyL);
+          pRect(g, cx - 6, 13, 4, 2, '#202040');
+          pRect(g, cx + 2, 13, 4, 2, '#202040');
+          pLine(g, cx - 6, 25, cx, 22, '#703010');
+          pLine(g, cx, 22, cx + 6, 25, '#703010');
+        }
+      }
+      pCircle(g, 20, 19, 0.1, PAL.white);
+    });
+  }
+  const SIGN_FRONT = [36, 28, 14, 4, 14, 28].map(w => makeSignFrame(w, 'hero'));
+  const SIGN_BACK = [36, 28, 14, 4, 14, 28].map(w => makeSignFrame(w, 'bad'));
+
+  // =============================================================
+  // Badnik-style robot enemies & cute critters
+  // =============================================================
+  function makeMotobug(f) {
+    return bake(32, 26, (g) => {
+      // exhaust puffs
+      if (f === 0) { pCircle(g, 2, 12, 2, '#c8d0e0'); } else { pCircle(g, 3, 11, 1.5, '#e8f0ff'); pCircle(g, 1, 9, 1, '#a8b4cc'); }
+      pRect(g, 3, 11, 6, 4, PAL.greyD);
+      // wheel
+      pCircle(g, 17, 19, 6, PAL.ink);
+      pCircle(g, 17, 19, 4.5, '#404860');
+      if (f === 0) { pLine(g, 14, 19, 20, 19, PAL.greyL); pLine(g, 17, 16, 17, 22, PAL.greyL); }
+      else { pLine(g, 15, 17, 19, 21, PAL.greyL); pLine(g, 19, 17, 15, 21, PAL.greyL); }
+      pCircle(g, 17, 19, 1.6, PAL.goldL);
+      // body shell
+      pEllipse(g, 17, 12, 12, 8, PAL.ink);
+      pEllipse(g, 17, 11, 11, 7, PAL.redD);
+      pEllipse(g, 18, 10, 10, 6, PAL.red);
+      pEllipse(g, 19, 8, 6, 2, PAL.redL);
+      // stripe & spots
+      pRect(g, 14, 5, 2, 12, PAL.ink);
+      pCircle(g, 21, 10, 1.6, PAL.ink);
+      pCircle(g, 11, 12, 1.4, PAL.ink);
+      // face
+      pRect(g, 25, 10, 5, 6, PAL.greyL);
+      pRect(g, 27, 11, 3, 2, PAL.goldL);
+      pRect(g, 28, 11, 1, 2, PAL.ink);
+      // antenna
+      pLine(g, 24, 5, 27, 1, PAL.greyL);
+      pCircle(g, 27, 1, 1.4, PAL.goldL);
+    });
+  }
+  function makeBuzz(f) {
+    return bake(32, 28, (g) => {
+      // wings (behind)
+      if (f === 0) {
+        pEllipse(g, 13, 4, 7, 3, PAL.white);
+        pEllipse(g, 20, 3, 6, 3, PAL.greyS);
+      } else {
+        pEllipse(g, 14, 9, 7, 3, PAL.whiteD);
+        pEllipse(g, 21, 8, 6, 2.5, PAL.greyL);
+      }
+      // stinger tail
+      pPoly(g, [[5, 15], [0, 18], [6, 20]], PAL.greyL);
+      // body
+      pEllipse(g, 16, 16, 11, 7.5, PAL.ink);
+      pEllipse(g, 16, 16, 10, 6.5, '#2860d8');
+      pRect(g, 10, 10, 3, 12, PAL.goldL);
+      pRect(g, 16, 9, 3, 13, PAL.goldL);
+      pEllipse(g, 15, 12, 6, 2, '#58a0ff');
+      // head & eyes
+      pCircle(g, 25, 14, 5, PAL.ink);
+      pCircle(g, 25, 14, 4, PAL.greyL);
+      pRect(g, 25, 12, 3, 3, PAL.red);
+      // engine gun underneath
+      pRect(g, 15, 22, 7, 4, PAL.greyD);
+      pRect(g, 20, 23, 4, 2, PAL.ink);
+    });
+  }
+  function makeCrab(f) {
+    return bake(32, 26, (g) => {
+      // legs
+      for (let i = 0; i < 3; i++) {
+        const lx = 9 + i * 6;
+        const off = (i + f) % 2;
+        pLine(g, lx, 17, lx - 3 + off * 2, 23, PAL.redD);
+        pLine(g, lx + 2, 17, lx + 4 - off * 2, 23, PAL.red);
+      }
+      // claws
+      const cOpen = f === 0 ? 0 : 2;
+      pEllipse(g, 3, 11 - cOpen, 4, 4, PAL.ink);
+      pEllipse(g, 3, 11 - cOpen, 3, 3, PAL.red);
+      pEllipse(g, 29, 11 - cOpen, 4, 4, PAL.ink);
+      pEllipse(g, 29, 11 - cOpen, 3, 3, PAL.red);
+      pLine(g, 6, 13, 9, 15, PAL.greyL);
+      pLine(g, 26, 13, 23, 15, PAL.greyL);
+      // body
+      pEllipse(g, 16, 14, 10, 6, PAL.ink);
+      pEllipse(g, 16, 13, 9, 5, PAL.red);
+      pEllipse(g, 16, 11, 6, 2, PAL.redL);
+      // eyes on stalks
+      pLine(g, 13, 9, 12, 4, PAL.greyL);
+      pLine(g, 19, 9, 20, 4, PAL.greyL);
+      pCircle(g, 12, 4, 2.4, PAL.white);
+      pCircle(g, 20, 4, 2.4, PAL.white);
+      pRect(g, 12, 3, 1.6, 2, PAL.ink);
+      pRect(g, 20, 3, 1.6, 2, PAL.ink);
+    });
+  }
+  function makeSpiky(f) {
+    return bake(32, 28, (g) => {
+      const off = f ? 2 : -2;
+      pRect(g, 8 + off, 22, 5, 4, PAL.greyD);
+      pRect(g, 20 - off, 22, 5, 4, PAL.greyD);
+      // dome shell
+      pEllipse(g, 16, 17, 12, 8, PAL.ink);
+      pEllipse(g, 16, 17, 11, 7, '#6830a8');
+      pEllipse(g, 17, 15, 8, 4, '#9858e8');
+      // spikes on top
+      for (let i = 0; i < 5; i++) {
+        const sx = 7 + i * 4.5;
+        pPoly(g, [[sx - 3, 14], [sx, 2 + (i % 2)], [sx + 3, 14]], PAL.ink);
+        pPoly(g, [[sx - 2, 13], [sx, 4 + (i % 2)], [sx + 2, 13]], PAL.greyL);
+        pLine(g, sx, 4 + (i % 2), sx, 11, PAL.greyS);
+      }
+      // visor eye (front)
+      pRect(g, 24, 17, 6, 3, PAL.goldL);
+      pRect(g, 26, 17, 2, 3, PAL.ink);
+    });
+  }
+
+  const EN_SPR = {
+    moto: [makeMotobug(0), makeMotobug(1)],
+    buzz: [makeBuzz(0), makeBuzz(1)],
+    crab: [makeCrab(0), makeCrab(1)],
+    spiky: [makeSpiky(0), makeSpiky(1)]
+  };
+  EN_SPR.motoL = EN_SPR.moto.map(flipCanvas);
+  EN_SPR.buzzL = EN_SPR.buzz.map(flipCanvas);
+  EN_SPR.crabL = EN_SPR.crab.map(flipCanvas);
+  EN_SPR.spikyL = EN_SPR.spiky.map(flipCanvas);
+
+  // Cute critters freed from robots
+  function makeCritter(kind, f) {
+    return bake(16, 16, (g) => {
+      const hop = f ? -2 : 0;
+      if (kind === 0) { // bunny
+        pEllipse(g, 7, 11 + hop, 5, 3.5, PAL.white);
+        pCircle(g, 10, 7 + hop, 3.5, PAL.white);
+        pEllipse(g, 9, 2 + hop, 1.4, 3, PAL.white);
+        pEllipse(g, 12, 2 + hop, 1.4, 3, PAL.white);
+        pEllipse(g, 9, 2 + hop, 0.6, 2, '#ff90b8');
+        pCircle(g, 2, 10 + hop, 1.8, PAL.white);
+        pRect(g, 11, 7 + hop, 1, 1, PAL.ink);
+      } else { // chick
+        pEllipse(g, 8, 10 + hop, 5, 4.5, PAL.goldL);
+        pCircle(g, 10, 6 + hop, 3.5, PAL.goldL);
+        pPoly(g, [[13, 6 + hop], [15, 7 + hop], [13, 8 + hop]], PAL.orange);
+        pRect(g, 11, 5 + hop, 1.5, 1.5, PAL.ink);
+        pRect(g, 6, 14, 2, 2, PAL.orange);
+        pRect(g, 10, 14, 2, 2, PAL.orange);
+      }
+    });
+  }
+  const CRIT_SPR = [0, 1].map(k => [makeCritter(k, 0), makeCritter(k, 1)]);
+
+  // =============================================================
+  // Scenery props (pixel-art, baked once)
+  // =============================================================
+  function makePalm(v) {
+    return bake(80, 112, (g) => {
+      // curved trunk
+      const lean = v ? -8 : 8;
+      for (let i = 0; i < 84; i++) {
+        const t = i / 84;
+        const x = 40 + Math.sin(t * 1.5) * lean * t;
+        const y = 108 - i;
+        const w = Math.max(3, Math.round(6 - t * 2.5));
+        pRect(g, x - w / 2 - 1, y, w + 2, 1, PAL.ink);
+        pRect(g, x - w / 2, y, w, 1, (i % 7 < 3) ? '#a06828' : '#784818');
+        pRect(g, x - w / 2 + 1, y, 1, 1, '#c89048');
+      }
+      const tx = 40 + Math.sin(1.5) * lean, ty = 24;
+      // fronds
+      const dirs = [[-32, 6], [-26, -12], [-8, -20], [14, -20], [28, -10], [34, 8]];
+      for (const [dx, dy] of dirs) {
+        // leaflet spine
+        const steps = 12;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const fx = tx + dx * t;
+          const fy = ty + dy * Math.sin(t * 1.4) + t * t * 12 - 4 * t;
+          pRect(g, fx - 1, fy - 1, 4, 3, PAL.greenD);
+          pRect(g, fx - 1, fy - 1, 3, 2, PAL.green);
+          if (s > 1 && s < steps - 1) {
+            const leafLen = Math.round(6 * Math.sin(t * Math.PI));
+            pLine(g, fx, fy, fx - 2, fy + leafLen, PAL.greenD);
+            pLine(g, fx, fy, fx + 2, fy + leafLen - 1, PAL.green);
+            if (leafLen > 3) pRect(g, fx, fy - leafLen / 2 - 1, 1, Math.round(leafLen / 2), PAL.greenL);
+          }
+        }
+      }
+      pCircle(g, tx - 2, ty + 4, 3, '#683810');
+      pCircle(g, tx + 3, ty + 4, 3, '#884818');
+    });
+  }
+
+  function makeSunflower(f) {
+    return bake(24, 42, (g) => {
+      pLine(g, 12, 16, 12, 40, PAL.greenD);
+      pLine(g, 12, 16, 12, 40, PAL.green);
+      pPoly(g, [[12, 30], [4, 26], [11, 34]], PAL.green);
+      pPoly(g, [[12, 33], [20, 29], [13, 37]], PAL.greenL);
+      const rot = f * (Math.PI / 8);
+      for (let i = 0; i < 10; i++) {
+        const a = rot + i * TAU / 10;
+        pEllipse(g, 12 + Math.cos(a) * 7.5, 14 + Math.sin(a) * 7.5, 3.2, 3.2, PAL.goldD);
+        pEllipse(g, 12 + Math.cos(a) * 7.5, 14 + Math.sin(a) * 7.5, 2.5, 2.5, PAL.goldL);
+      }
+      pCircle(g, 12, 14, 5.5, PAL.ink);
+      pCircle(g, 12, 14, 4.5, '#884818');
+      pRect(g, 10, 12, 2, 2, '#b86828');
+      pRect(g, 13, 15, 2, 2, '#683810');
+    });
+  }
+
+  function makeTotem() {
+    return bake(28, 60, (g) => {
+      pRect(g, 4, 2, 20, 56, PAL.ink);
+      pRect(g, 5, 3, 18, 54, '#a06024');
+      for (const y of [4, 21, 38]) {
+        pRect(g, 6, y, 16, 16, y === 4 ? '#d84828' : (y === 21 ? '#2858c8' : '#d8a828'));
+        pRect(g, 7, y + 3, 4, 4, PAL.white);
+        pRect(g, 17, y + 3, 4, 4, PAL.white);
+        pRect(g, 8, y + 4, 2, 2, PAL.ink);
+        pRect(g, 18, y + 4, 2, 2, PAL.ink);
+        pRect(g, 11, y + 9, 6, 4, PAL.ink);
+      }
+      pPoly(g, [[2, 8], [0, 0], [12, 3], [24, 0], [26, 8]], PAL.goldL);
+    });
+  }
+
+  function makeBush() {
+    return bake(32, 20, (g) => {
+      pEllipse(g, 10, 13, 9, 6, PAL.greenD);
+      pEllipse(g, 21, 13, 10, 6, PAL.greenD);
+      pEllipse(g, 16, 9, 10, 7, PAL.greenD);
+      pEllipse(g, 10, 12, 8, 5, PAL.green);
+      pEllipse(g, 21, 12, 9, 5, PAL.green);
+      pEllipse(g, 16, 8, 9, 6, PAL.green);
+      pEllipse(g, 14, 6, 5, 3, PAL.greenL);
+      pCircle(g, 8, 11, 1.5, PAL.redL);
+      pCircle(g, 22, 9, 1.5, PAL.goldL);
+      pCircle(g, 17, 13, 1.5, PAL.pink);
+    });
+  }
+
+  function makeNeonSign(v) {
+    return bake(40, 56, (g) => {
+      pRect(g, 18, 20, 4, 36, '#283048');
+      pRect(g, 3, 2, 34, 28, '#101828');
+      pRect(g, 3, 2, 34, 28, v ? PAL.cyan : PAL.pink);
+      pRect(g, 6, 5, 28, 22, '#181038');
+      const col = v ? PAL.pink : PAL.cyan;
+      for (let i = 0; i < 4; i++) {
+        pRect(g, 10 + i * 6, 9, 3, 12, col);
+        pRect(g, 9 + i * 6, 9, 1, 12, PAL.white);
+      }
+      pRect(g, 10, 23, 20, 2, PAL.goldL);
+    });
+  }
+
+  const PROP_SPR = {
+    palm: [makePalm(0), makePalm(1)],
+    flower: [0, 1, 2, 3].map(makeSunflower),
+    totem: makeTotem(),
+    bush: makeBush(),
+    neon: [makeNeonSign(0), makeNeonSign(1)]
+  };
+
+  // =============================================================
+  // Tiles (16x16), loops, zone palettes & parallax backgrounds
+  // =============================================================
+  const TS = 16;
+  function tileHeightAt(code, lx) {
+    lx = clamp(lx | 0, 0, 15);
+    switch (code) {
+      case 1: return 16;
+      case 2: return lx + 1;
+      case 3: return 16 - lx;
+      case 4: return 1 + (lx >> 1);
+      case 5: return 9 + (lx >> 1);
+      case 6: return 16 - (lx >> 1);
+      case 7: return 8 - (lx >> 1);
+      case 8: case 9: return 16;
+      default: return 0;
+    }
+  }
+  const isSlopeCode = (c) => c >= 2 && c <= 7;
+  const isSolidCode = (c) => c === 1 || (c >= 2 && c <= 7);
+  const isOneWayCode = (c) => c === 8 || c === 9;
+
+  const ZONE_THEMES = [
+    { // Zone 1: Green Hills
+      name: 'ЗЕЛЁНЫЕ ХОЛМЫ',
+      sub: 'ЗОНА 1',
+      dirtA: '#b86820', dirtB: '#985014', speck: '#d88838', dark: '#683008',
+      capA: '#20b018', capB: '#48d828', capC: '#a8ff58', capD: '#106800',
+      sky: ['#1c38a8', '#2850d0', '#3868f0', '#5898ff', '#88c8ff', '#c8f0ff'],
+      hillFar: '#2858a8', hillFarL: '#4878d0', hillNear: '#188838', hillNearL: '#28b04c', hillNearD: '#106828',
+      musicRate: 152, transpose: 1, lava: false
+    },
+    { // Zone 2: Neon City
+      name: 'НЕОНОВЫЙ ГОРОД',
+      sub: 'ЗОНА 2',
+      dirtA: '#342c78', dirtB: '#261e58', speck: '#4c44a0', dark: '#161038',
+      capA: '#28d8f8', capB: '#70f8ff', capC: '#e0ffff', capD: '#1888c8',
+      sky: ['#0c0824', '#180c38', '#2c1458', '#501c78', '#842888', '#c85098'],
+      hillFar: '#221440', hillFarL: '#341c5c', hillNear: '#321850', hillNearL: '#482068', hillNearD: '#1c0e34',
+      musicRate: 162, transpose: 1.12246, lava: false
+    },
+    { // Zone 3: Lava Factory
+      name: 'ОГНЕННЫЙ ЗАВОД',
+      sub: 'ЗОНА 3',
+      dirtA: '#5c3830', dirtB: '#422622', speck: '#884838', dark: '#241412',
+      capA: '#f8b820', capB: '#ffd848', capC: '#fff098', capD: '#282018',
+      sky: ['#140a14', '#26101c', '#441820', '#6c241c', '#a03c18', '#d86820'],
+      hillFar: '#24121c', hillFarL: '#381a24', hillNear: '#34181e', hillNearL: '#4c2224', hillNearD: '#1e0c12',
+      musicRate: 170, transpose: 0.8909, lava: true
+    }
+  ];
+
+  function makeTileSet(t, zIdx) {
+    const hexR = (h) => parseInt(h.slice(1, 3), 16), hexG = (h) => parseInt(h.slice(3, 5), 16), hexB = (h) => parseInt(h.slice(5, 7), 16);
+    const shade = (h, f) => {
+      const r = clamp(Math.round(hexR(h) * f), 0, 255), g = clamp(Math.round(hexG(h) * f), 0, 255), b = clamp(Math.round(hexB(h) * f), 0, 255);
+      return 'rgb(' + r + ',' + g + ',' + b + ')';
+    };
+    function bodyCol(x, y, seed) {
+      const chk = ((Math.floor(x / 8) + Math.floor(y / 8) + seed) % 2) === 0;
+      const base = chk ? t.dirtA : t.dirtB;
+      const sp = ((x * 7 + y * 13 + seed * 29) % 23) === 0;
+      return sp ? t.speck : base;
+    }
+    function drawSlopeTile(code, isTopCap, seed) {
+      return bake(16, 16, (g) => {
+        for (let x = 0; x < 16; x++) {
+          const h = tileHeightAt(code, x);
+          const ys = 16 - h;
+          if (h <= 0) continue;
+          for (let y = ys; y < 16; y++) {
+            const depth = y - ys;
+            if (isTopCap && depth < 5) {
+              let col = t.capA;
+              if (zIdx === 0) {
+                col = depth === 0 ? t.capC : (depth < 2 ? t.capB : (depth === 4 ? t.capD : t.capA));
+              } else if (zIdx === 1) {
+                col = depth === 0 ? t.capC : (depth < 3 ? t.capB : (depth === 4 ? t.capD : t.capA));
+              } else {
+                col = depth === 4 ? t.capD : (((x + y) >> 2) % 2 ? t.capA : t.capD);
+              }
+              pRect(g, x, y, 1, 1, col);
+            } else {
+              pRect(g, x, y, 1, 1, bodyCol(x, y, seed));
+            }
+          }
+          if (isTopCap && ys > 0 && zIdx === 0) {
+            // grass blade overhang pixel
+            pRect(g, x, ys + 5, 1, (x % 3 === 0) ? 2 : 1, t.capD);
+          }
+        }
+        // subtle edge darkening on outer bottom
+        pRect(g, 0, 15, 16, 1, 'rgba(0,0,0,0.12)');
+      });
+    }
+
+    const body = [0, 1, 2, 3].map(s => drawSlopeTile(1, false, s));
+    const top = [0, 1, 2, 3].map(s => {
+      const c = drawSlopeTile(1, true, s);
+      if (zIdx === 0) {
+        const g = pctx(c);
+        if (s % 2 === 1) { pRect(g, 4, 1, 1, 1, '#ff5858'); pRect(g, 11, 2, 1, 1, '#ffe838'); }
+      }
+      return c;
+    });
+    const slopes = {};
+    for (const code of [2, 3, 4, 5, 6, 7]) slopes[code] = drawSlopeTile(code, true, code);
+
+    const plat = bake(16, 16, (g) => {
+      pRect(g, 0, 0, 16, 6, PAL.ink);
+      pRect(g, 0, 1, 16, 4, zIdx === 0 ? '#a86830' : '#586888');
+      pRect(g, 0, 1, 16, 1, zIdx === 0 ? '#d89850' : '#98b0d0');
+      pRect(g, 2, 3, 2, 1, zIdx === 0 ? '#683810' : '#303848');
+      pRect(g, 12, 3, 2, 1, zIdx === 0 ? '#683810' : '#303848');
+    });
+    const bridge = bake(16, 16, (g) => {
+      pRect(g, 0, 0, 16, 8, '#482810');
+      pRect(g, 0, 1, 15, 6, '#c88840');
+      pRect(g, 0, 1, 15, 2, '#e8b060');
+      pRect(g, 15, 1, 1, 6, '#885020');
+      pRect(g, 7, 1, 1, 6, '#885020');
+      pRect(g, 2, 3, 2, 1, '#603810');
+      pRect(g, 11, 3, 2, 1, '#603810');
+      pRect(g, 0, 8, 16, 1, '#b89050');
+    });
+    const spike = bake(16, 16, (g) => {
+      for (let i = 0; i < 2; i++) {
+        const bx = i * 8;
+        pPoly(g, [[bx, 16], [bx + 4, 1], [bx + 8, 16]], PAL.ink);
+        pPoly(g, [[bx + 1, 15], [bx + 4, 3], [bx + 7, 15]], PAL.greyL);
+        pPoly(g, [[bx + 1, 15], [bx + 4, 3], [bx + 3.5, 15]], PAL.greyS);
+      }
+      pRect(g, 0, 14, 16, 2, PAL.greyD);
+    });
+    return { body, top, slopes, plat, bridge, spike };
+  }
+
+  const TILESETS = ZONE_THEMES.map((t, i) => makeTileSet(t, i));
+
+  function hexU32(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return (255 << 24) | ((n & 255) << 16) | (n & 0xff00) | ((n >> 16) & 255);
+  }
+  function makeLoopSprites(zIdx, R, T) {
+    const S = Math.ceil(2 * (R + T + 6));
+    const c0 = S / 2;
+    const full = makeCanvas(S, S), front = makeCanvas(S, S);
+    const gx = pctx(full), fx = pctx(front);
+    const id1 = gx.createImageData(S, S), id2 = fx.createImageData(S, S);
+    const d1 = new Uint32Array(id1.data.buffer), d2 = new Uint32Array(id2.data.buffer);
+    const C = {
+      ink: hexU32('#101020'), gold: hexU32('#f8b800'), goldL: hexU32('#ffe868'),
+      grassD: hexU32(ZONE_THEMES[zIdx].capD), grass: hexU32(zIdx === 1 ? '#28d8f8' : '#20b018'),
+      grassL: hexU32(zIdx === 1 ? '#c8ffff' : '#a8ff58'),
+      dirtA: hexU32(ZONE_THEMES[zIdx].dirtA), dirtB: hexU32(ZONE_THEMES[zIdx].dirtB),
+      hazY: hexU32('#f8c820'), hazK: hexU32('#282020'), steel: hexU32('#707c9c'), cyan: hexU32('#40f0ff')
+    };
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const dx = x - c0, dy = y - c0;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d < R - 1 || d > R + T) continue;
+        const wx = x, wy = y;
+        let col = 0, fcol = 0;
+        if (d < R + 0.5) col = C.ink;
+        else if (d > R + T - 1) col = C.ink;
+        else if (zIdx === 0) {
+          if (d < R + 5) col = (d < R + 2) ? C.grassL : C.grass;
+          else if (d > R + T - 5) col = (d > R + T - 2.5) ? C.grassL : C.grass;
+          else {
+            col = ((Math.floor(wx / 8) + Math.floor(wy / 8)) % 2 === 0) ? C.dirtA : C.dirtB;
+            if (((x * 5 + y * 11) % 37) === 0) col = C.goldL;
+          }
+        } else if (zIdx === 1) {
+          if (d < R + 3.5 || d > R + T - 3.5) col = (d < R + 1.5 || d > R + T - 1.5) ? C.cyan : C.grass;
+          else col = ((Math.floor(wx / 8) + Math.floor(wy / 8)) % 2 === 0) ? C.dirtA : C.dirtB;
+        } else {
+          if (d > R + T - 5) col = ((Math.floor((x + y) / 5)) % 2 === 0) ? C.hazY : C.hazK;
+          else if (d < R + 3) col = C.gold;
+          else col = ((Math.floor(wx / 8) + Math.floor(wy / 8)) % 2 === 0) ? C.dirtA : C.steel;
+        }
+        const idx = y * S + x;
+        d1[idx] = col;
+        // Foreground crossover arc: lower-left section of ring
+        let ang = Math.atan2(dy, dx);
+        if (ang < 0) ang += TAU;
+        if (ang >= Math.PI * 0.53 && ang <= Math.PI * 0.9) fcol = col;
+        d2[idx] = fcol;
+      }
+    }
+    gx.putImageData(id1, 0, 0);
+    fx.putImageData(id2, 0, 0);
+    return { full, front, size: S, half: S / 2 };
+  }
+
+  // Sky gradient with 4x4 Bayer ordered dithering (Genesis style)
+  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function makeSky(zIdx) {
+    const stops = ZONE_THEMES[zIdx].sky.map(h => {
+      const n = parseInt(h.slice(1), 16);
+      return [n >> 16, (n >> 8) & 255, n & 255];
+    });
+    return bake(W, H, (g) => {
+      const id = g.createImageData(W, H);
+      const buf = new Uint32Array(id.data.buffer);
+      for (let y = 0; y < H; y++) {
+        const pos = (y / H) * (stops.length - 1);
+        const i = Math.min(stops.length - 2, Math.floor(pos));
+        const frac = pos - i;
+        const cA = stops[i], cB = stops[i + 1];
+        for (let x = 0; x < W; x++) {
+          const th = (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+          const c = frac > th ? cB : cA;
+          buf[y * W + x] = (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
+        }
+      }
+      g.putImageData(id, 0, 0);
+      if (zIdx === 0) {
+        // Pixel sun with halo rings
+        pCircle(g, 254, 44, 24, '#ffe888');
+        pCircle(g, 254, 44, 20, '#fff4a8');
+        pCircle(g, 254, 44, 17, '#ffffe0');
+      } else if (zIdx === 1) {
+        // Neon moon + craters + stars
+        for (let i = 0; i < 90; i++) {
+          const sx = (i * 73 + 19) % W, sy = (i * 41 + 7) % 150;
+          pRect(g, sx, sy, 1, 1, i % 5 === 0 ? '#ffe8ff' : '#9888d8');
+        }
+        pCircle(g, 250, 46, 25, '#d8a8e8');
+        pCircle(g, 250, 46, 23, '#ffe8ff');
+        pCircle(g, 242, 40, 4, '#ecc8f0');
+        pCircle(g, 257, 52, 5, '#ecc8f0');
+        pCircle(g, 256, 37, 2.5, '#ecc8f0');
+      } else {
+        // Smog embers & dark sun
+        for (let i = 0; i < 40; i++) {
+          const sx = (i * 61 + 11) % W, sy = (i * 37 + 5) % 140;
+          pRect(g, sx, sy, 2, 1, '#a84828');
+        }
+        pCircle(g, 248, 58, 26, '#b84020');
+        pCircle(g, 248, 58, 22, '#e87030');
+      }
+    });
+  }
+
+  const SH = 384;
+  function makeClouds() {
+    return bake(640, 120, (g) => {
+      const clouds = [[40, 24, 1], [180, 56, 1.3], [310, 20, 0.9], [450, 62, 1.2], [570, 34, 1]];
+      for (const [cx, cy, s] of clouds) {
+        pEllipse(g, cx, cy + 5 * s, 26 * s, 9 * s, '#b8d8ff');
+        pEllipse(g, cx - 16 * s, cy + 3 * s, 14 * s, 8 * s, '#d8ecff');
+        pEllipse(g, cx + 18 * s, cy + 2 * s, 16 * s, 10 * s, '#d8ecff');
+        pEllipse(g, cx, cy - 3 * s, 20 * s, 12 * s, '#ffffff');
+        pEllipse(g, cx - 10 * s, cy - 6 * s, 11 * s, 8 * s, '#ffffff');
+        pRect(g, cx - 22 * s, cy + 8 * s, 44 * s, 2, '#e8f4ff');
+      }
+    });
+  }
+  const CLOUD_SPR = makeClouds();
+
+  function makeParallaxStrips(zIdx) {
+    const t = ZONE_THEMES[zIdx];
+    const far = bake(640, SH, (g) => {
+      if (zIdx === 0) {
+        // Distant blue-teal mountains + sea
+        const peaks = [[-20, 220], [70, 110], [150, 180], [240, 90], [330, 170], [430, 105], [530, 175], [620, 115], [700, 220]];
+        pPoly(g, peaks.map(p => [p[0], p[1]]).concat([[700, SH], [-20, SH]]), t.hillFarL);
+        for (let i = 1; i < peaks.length - 1; i++) {
+          const [px, py] = peaks[i];
+          pPoly(g, [[px - 24, py + 34], [px, py], [px + 28, py + 40]], '#88b8f0');
+        }
+        pRect(g, 0, 230, 640, SH - 230, '#58a8e8');
+        for (let i = 0; i < 50; i++) pRect(g, (i * 53) % 640, 236 + (i % 9) * 12, 18, 2, '#a8e0ff');
+      } else if (zIdx === 1) {
+        // Distant skyline silhouette with windows
+        let x = 0, i = 0;
+        while (x < 640) {
+          const w = 26 + (i * 17) % 26;
+          const h = 90 + (i * 37) % 120;
+          pRect(g, x, SH - h, w, h, t.hillFarL);
+          pRect(g, x + w / 2 - 1, SH - h - 12, 2, 12, t.hillFarL);
+          for (let wy = SH - h + 6; wy < SH - 8; wy += 8) {
+            for (let wx = x + 4; wx < x + w - 4; wx += 6) {
+              if ((wx * 3 + wy * 7) % 11 < 4) pRect(g, wx, wy, 2, 3, (wx + wy) % 3 ? '#f8d878' : '#68d8ff');
+            }
+          }
+          x += w + 4; i++;
+        }
+      } else {
+        // Distant refinery silhouettes & smoke
+        let x = 0, i = 0;
+        while (x < 640) {
+          const w = 40 + (i * 23) % 36;
+          const h = 80 + (i * 41) % 110;
+          pRect(g, x, SH - h, w, h, t.hillFarL);
+          if (i % 2 === 0) {
+            pRect(g, x + 8, SH - h - 46, 10, 46, t.hillFar);
+            pEllipse(g, x + 13, SH - h - 52, 14, 6, 'rgba(60,24,32,0.8)');
+          }
+          for (let wy = SH - h + 10; wy < SH - 20; wy += 16) {
+            pRect(g, x + 6, wy, 3, 3, '#e87828');
+            pRect(g, x + w - 10, wy, 3, 3, '#e87828');
+          }
+          x += w + 10; i++;
+        }
+      }
+    });
+
+    const mid = bake(640, SH, (g) => {
+      if (zIdx === 0) {
+        // Rolling green hills with checker patches + waterfalls
+        const mounds = [[90, 150, 130, 95], [300, 165, 140, 80], [520, 145, 135, 100]];
+        for (const [mx, my, rx, ry] of mounds) {
+          pEllipse(g, mx, my + 40, rx, ry, t.hillNearD);
+          pEllipse(g, mx, my + 38, rx - 2, ry - 2, t.hillNear);
+          // checker texture clipped roughly inside ellipse rows
+          for (let yy = my - 20; yy < SH; yy += 16) {
+            for (let xx = mx - rx; xx < mx + rx; xx += 16) {
+              const nx = (xx + 8 - mx) / rx, ny = (yy + 8 - (my + 38)) / ry;
+              if (nx * nx + ny * ny < 0.85 && ((xx / 16 + yy / 16) % 2 === 0)) {
+                pRect(g, xx, yy, 16, 16, 'rgba(16,104,40,0.35)');
+              }
+            }
+          }
+          pEllipse(g, mx - 20, my - 10, rx * 0.45, ry * 0.3, t.hillNearL);
+          // tree silhouettes on ridge
+          for (let k = -2; k <= 2; k++) {
+            const tx = mx + k * 32, ty = my + 38 - Math.sqrt(Math.max(0, 1 - (k * 32 / rx) * (k * 32 / rx))) * ry + 38;
+            pEllipse(g, tx, ty - 8, 11, 10, '#0c6828');
+          }
+        }
+        // Waterfalls dropping from hill ledges
+        for (const wx of [145, 420]) {
+          pRect(g, wx, 176, 22, SH - 176, '#3898e8');
+          pRect(g, wx + 2, 176, 5, SH - 176, '#88d8ff');
+          pRect(g, wx + 12, 176, 4, SH - 176, '#b8f0ff');
+          pRect(g, wx - 3, 173, 28, 5, '#90e8ff');
+        }
+      } else if (zIdx === 1) {
+        let x = -10, i = 0;
+        while (x < 650) {
+          const w = 52 + (i * 29) % 34;
+          const h = 130 + (i * 53) % 120;
+          const topY = SH - h;
+          pRect(g, x, topY, w, h, t.hillNearD);
+          pRect(g, x + 3, topY + 3, w - 6, h - 3, t.hillNear);
+          // neon roof trim
+          const neonCol = i % 2 ? PAL.pink : PAL.cyan;
+          pRect(g, x - 1, topY, w + 2, 3, neonCol);
+          pRect(g, x - 1, topY, w + 2, 1, PAL.white);
+          // vertical neon stripe
+          pRect(g, x + 6, topY + 8, 2, h - 12, i % 3 === 0 ? PAL.goldL : neonCol);
+          for (let wy = topY + 14; wy < SH - 10; wy += 12) {
+            for (let wx = x + 14; wx < x + w - 8; wx += 10) {
+              if ((wx * 5 + wy * 3) % 7 < 4) pRect(g, wx, wy, 5, 6, (wx + wy) % 4 ? '#78c8f8' : '#ffe888');
+            }
+          }
+          x += w + 8; i++;
+        }
+      } else {
+        // Industrial pipes, girders & hazard columns
+        pRect(g, 0, SH - 120, 640, 120, t.hillNear);
+        for (let x = 0; x < 640; x += 48) {
+          pRect(g, x + 8, 80, 14, SH - 80, t.hillNearD);
+          pRect(g, x + 10, 80, 3, SH - 80, t.hillNearL);
+          for (let y = 90; y < SH; y += 24) pRect(g, x + 6, y, 18, 3, '#4c2828');
+        }
+        // Big horizontal pipes
+        for (const py of [200, 245]) {
+          pRect(g, 0, py, 640, 18, '#482820');
+          pRect(g, 0, py + 3, 640, 4, '#783828');
+          pRect(g, 0, py + 14, 640, 3, '#281410');
+          for (let x = 12; x < 640; x += 64) {
+            pRect(g, x, py - 2, 6, 22, '#984828');
+            pRect(g, x, py - 2, 2, 22, '#d87840');
+          }
+        }
+        for (let x = 0; x < 640; x += 32) {
+          pPoly(g, [[x, SH - 40], [x + 16, SH - 40], [x + 4, SH - 16], [x - 12, SH - 16]], '#e8a820');
+          pPoly(g, [[x + 16, SH - 40], [x + 32, SH - 40], [x + 20, SH - 16], [x + 4, SH - 16]], '#281818');
+        }
+      }
+    });
+    return { far, mid };
+  }
+
+  const SKY_SPR = [0, 1, 2].map(makeSky);
+  const BG_STRIPS = [0, 1, 2].map(makeParallaxStrips);
+
+  // Rotating factory gear frames
+  const GEAR_FRAMES = (() => {
+    const base = bake(64, 64, (g) => {
+      const cx = 32, cy = 32;
+      for (let i = 0; i < 12; i++) {
+        const a = i * TAU / 12;
+        const p1 = [cx + Math.cos(a - 0.16) * 24, cy + Math.sin(a - 0.16) * 24];
+        const p2 = [cx + Math.cos(a - 0.09) * 30, cy + Math.sin(a - 0.09) * 30];
+        const p3 = [cx + Math.cos(a + 0.09) * 30, cy + Math.sin(a + 0.09) * 30];
+        const p4 = [cx + Math.cos(a + 0.16) * 24, cy + Math.sin(a + 0.16) * 24];
+        pPoly(g, [p1, p2, p3, p4], '#482c28');
+        pPoly(g, [[cx + (p1[0]-cx)*0.94, cy + (p1[1]-cy)*0.94], [cx + (p2[0]-cx)*0.96, cy + (p2[1]-cy)*0.96], [cx + (p3[0]-cx)*0.96, cy + (p3[1]-cy)*0.96], [cx + (p4[0]-cx)*0.94, cy + (p4[1]-cy)*0.94]], '#885040');
+      }
+      pCircle(g, cx, cy, 24, PAL.ink);
+      pCircle(g, cx, cy, 22.5, '#683c34');
+      pCircle(g, cx - 3, cy - 3, 18, '#884c40');
+      pCircle(g, cx, cy, 15, '#582e28');
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + 0.4;
+        pLine(g, cx + Math.cos(a) * 5, cy + Math.sin(a) * 5, cx + Math.cos(a) * 19, cy + Math.sin(a) * 19, '#a86048');
+        pLine(g, cx + Math.cos(a) * 5 + 1, cy + Math.sin(a) * 5, cx + Math.cos(a) * 19 + 1, cy + Math.sin(a) * 19, '#c87858');
+      }
+      pCircle(g, cx, cy, 7, PAL.ink);
+      pCircle(g, cx, cy, 5.5, '#b87058');
+      pCircle(g, cx, cy, 2.5, '#281818');
+    });
+    return rotFrames(base, 12);
+  })();
+
+  // =============================================================
+  // Level structure, terrain builder & collision queries
+  // =============================================================
+  const LOOP_R = 64, LOOP_T = 22;
+  const LOOP_CACHE = [null, null, null];
+  function getLoopSpr(z) {
+    if (!LOOP_CACHE[z]) LOOP_CACHE[z] = makeLoopSprites(z, LOOP_R, LOOP_T);
+    return LOOP_CACHE[z];
+  }
+
+  function createEmptyLevel(index, cols, rows) {
+    return {
+      index, cols, rows,
+      w: cols * TS, h: rows * TS,
+      tiles: new Uint8Array(cols * rows),
+      colSurf: new Array(cols).fill(null),
+      loops: [], springs: [], bumpers: [], rings: [], monitors: [],
+      enemies: [], checkpoints: [], movers: [], lavas: [], hazards: [],
+      dashPads: [], props: [], projectiles: [],
+      signpost: null, killY: (rows - 1) * TS, startX: 48, startY: 440
+    };
+  }
+
+  function tget(lv, c, r) {
+    if (c < 0 || c >= lv.cols || r < 0 || r >= lv.rows) return 0;
+    return lv.tiles[r * lv.cols + c];
+  }
+  function tset(lv, c, r, code) {
+    if (c < 0 || c >= lv.cols || r < 0 || r >= lv.rows) return;
+    lv.tiles[r * lv.cols + c] = code;
+  }
+  function surfYOfTile(code, r, lx) {
+    return r * TS + TS - tileHeightAt(code, lx);
+  }
+
+  class TerrainBuilder {
+    constructor(lv, startY) {
+      this.lv = lv;
+      this.x = 0;
+      this.y = startY;
+      this.segs = [];
+    }
+    flat(w) { this.segs.push({ x0: this.x, x1: this.x + w, y0: this.y, y1: this.y, type: 'solid' }); this.x += w; return this; }
+    rise(w, dy) { this.segs.push({ x0: this.x, x1: this.x + w, y0: this.y, y1: this.y + dy, type: 'solid' }); this.x += w; this.y += dy; return this; }
+    hill(upW, upDy, flatW, downW) {
+      this.rise(upW, -upDy).flat(flatW).rise(downW, upDy);
+      return this;
+    }
+    gap(w, landDy = 0) {
+      this.segs.push({ x0: this.x, x1: this.x + w, y0: this.y, y1: this.y, landY: this.y + landDy, type: 'gap' });
+      this.x += w;
+      this.y += landDy;
+      return this;
+    }
+    bridge(w, dy = 0) {
+      this.segs.push({ x0: this.x, x1: this.x + w, y0: this.y, y1: this.y, type: 'bridge' });
+      this.x += w;
+      this.y += dy;
+      return this;
+    }
+    build() {
+      const lv = this.lv;
+      for (let c = 0; c < lv.cols; c++) {
+        const wx = c * TS;
+        let seg = null;
+        for (const s of this.segs) { if (wx >= s.x0 && wx < s.x1) { seg = s; break; } }
+        if (!seg || seg.type === 'gap') { lv.colSurf[c] = null; continue; }
+        if (seg.type === 'bridge') {
+          const r = Math.round(seg.y0 / TS);
+          tset(lv, c, r, 9);
+          lv.colSurf[c] = r * TS;
+          continue;
+        }
+        const t = seg.x1 === seg.x0 ? 0 : (wx - seg.x0) / (seg.x1 - seg.x0);
+        const yL = Math.round(seg.y0 + (seg.y1 - seg.y0) * t);
+        const tR = seg.x1 === seg.x0 ? 1 : Math.min(1, (wx + TS - seg.x0) / (seg.x1 - seg.x0));
+        const yR = Math.round(seg.y0 + (seg.y1 - seg.y0) * tR);
+        let best = null, bestErr = Infinity;
+        for (const code of [1, 2, 3, 4, 5, 6, 7]) {
+          for (let r = Math.floor(Math.min(yL, yR) / TS) - 1; r <= Math.ceil(Math.max(yL, yR) / TS); r++) {
+            const sL = surfYOfTile(code, r, 0), sR = surfYOfTile(code, r, 15);
+            const err = Math.abs(sL - yL) + Math.abs(sR - yR);
+            if (err < bestErr) { bestErr = err; best = { code, r }; }
+          }
+        }
+        const { code, r } = best;
+        tset(lv, c, r, code);
+        for (let rr = r + 1; rr < lv.rows; rr++) tset(lv, c, rr, 1);
+        lv.colSurf[c] = surfYOfTile(code, r, 8);
+      }
+      return lv;
+    }
+  }
+
+  // Ground surface y at world x (first solid from fromY down). Returns null if none.
+  function scanFloor(lv, x, fromY, toY, prevFeet, allowOneWay = true) {
+    const c = Math.floor(x / TS);
+    if (c < 0 || c >= lv.cols) return null;
+    const r0 = clamp(Math.floor(fromY / TS), 0, lv.rows - 1);
+    const r1 = clamp(Math.floor(toY / TS), 0, lv.rows - 1);
+    let best = null;
+    for (let r = r0; r <= r1; r++) {
+      const code = lv.tiles[r * lv.cols + c];
+      if (isSolidCode(code)) {
+        const sy = surfYOfTile(code, r, x - c * TS);
+        if (sy >= fromY - 3 && sy <= toY + 3) {
+          if (!best || sy < best.y) best = { y: sy, code, r, c, mover: null };
+        }
+      } else if (allowOneWay && isOneWayCode(code) && prevFeet !== undefined && prevFeet !== null) {
+        const sy = r * TS;
+        if (prevFeet <= sy + 5 && sy >= fromY - 3 && sy <= toY + 4) {
+          if (!best || sy < best.y) best = { y: sy, code, r, c, mover: null };
+        }
+      }
+    }
+    if (allowOneWay) {
+      for (const m of lv.movers) {
+        const half = m.w / 2;
+        if (x >= m.x - half && x <= m.x + half) {
+          const sy = m.y;
+          if (sy >= fromY - 3 && sy <= toY + 4 && (prevFeet === undefined || prevFeet === null || prevFeet <= sy + 6)) {
+            if (!best || sy < best.y) best = { y: sy, code: 8, r: 0, c, mover: m };
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  function groundSurfaceAt(lv, x, fromY = 0) {
+    const c = clamp(Math.floor(x / TS), 0, lv.cols - 1);
+    for (let r = Math.max(0, Math.floor(fromY / TS)); r < lv.rows; r++) {
+      const code = lv.tiles[r * lv.cols + c];
+      if (isSolidCode(code) || isOneWayCode(code)) {
+        return isOneWayCode(code) ? r * TS : surfYOfTile(code, r, 8);
+      }
+    }
+    return null;
+  }
+
+  function wallAt(lv, x, y) {
+    if (x < 4 || x > lv.w - 4) return true;
+    const c = Math.floor(x / TS), r = Math.floor(y / TS);
+    if (r < 0) return false;
+    if (r >= lv.rows) return false;
+    const code = lv.tiles[r * lv.cols + c];
+    if (code === 1) return true;
+    if (isSlopeCode(code)) {
+      const sy = surfYOfTile(code, r, x - c * TS);
+      return y > sy + 7;
+    }
+    return false;
+  }
+
+  function ceilingAt(lv, x, y) {
+    if (x < 4 || x > lv.w - 4) return 16;
+    const c = Math.floor(x / TS), r = Math.floor(y / TS);
+    if (r < 0 || r >= lv.rows) return null;
+    const code = lv.tiles[r * lv.cols + c];
+    if (code === 1) return r * TS + TS;
+    return null;
+  }
+
+  // Level placement helpers
+  function addRingsLine(lv, x, y, n, dx = 22, dy = 0) {
+    for (let i = 0; i < n; i++) lv.rings.push({ x: x + i * dx, y: y + i * dy, taken: false, vx: 0, vy: 0, sc: null, t: 0, age: 0, base: true });
+  }
+  function addRingsArc(lv, cx, cy, r, a0, a1, n) {
+    for (let i = 0; i < n; i++) {
+      const a = lerp(a0, a1, n === 1 ? 0.5 : i / (n - 1));
+      lv.rings.push({ x: Math.round(cx + Math.cos(a) * r), y: Math.round(cy + Math.sin(a) * r), taken: false, vx: 0, vy: 0, sc: null, t: 0, age: 0, base: true });
+    }
+  }
+  function profileSegAt(lv, x) {
+    const segs = lv.profileSegs;
+    if (!segs) return null;
+    for (const s of segs) if (x >= s.x0 && x < s.x1) return s;
+    return null;
+  }
+  function profileYAt(lv, x) {
+    const s = profileSegAt(lv, x);
+    if (!s) return lv.baseY || 480;
+    if (s.type === 'gap') {
+      return Math.abs(x - s.x0) < Math.abs(s.x1 - x) ? s.y0 : s.landY;
+    }
+    const t = s.x1 === s.x0 ? 0 : clamp((x - s.x0) / (s.x1 - s.x0), 0, 1);
+    return Math.round(s.y0 + (s.y1 - s.y0) * t);
+  }
+  function mainGroundY(lv, x, fallback = 480) {
+    if (lv.profileSegs) return profileYAt(lv, x);
+    const c = clamp(Math.floor(x / TS), 0, lv.cols - 1);
+    return lv.colSurf[c] !== null ? lv.colSurf[c] : fallback;
+  }
+  function isGapAt(lv, x) {
+    const s = profileSegAt(lv, x);
+    return !s || s.type === 'gap';
+  }
+  function groundRings(lv, x, n, lift = 22) {
+    for (let i = 0; i < n; i++) {
+      const rx = x + i * 22;
+      if (lv.profileSegs ? !isGapAt(lv, rx) : true) {
+        const sy = profileYAt(lv, rx);
+        addRingsLine(lv, rx, sy - lift, 1);
+      }
+    }
+  }
+  function finalizeLevel(lv) {
+    lv.killY = 634;
+    if (lv.platSpecs) {
+      for (const p of lv.platSpecs) {
+        for (let c = p.c0; c < p.c0 + p.wTiles; c++) tset(lv, c, p.r, 8);
+      }
+    }
+    if (lv.ledgeSpecs) {
+      for (const L of lv.ledgeSpecs) {
+        for (let c = L.c0; c < L.c0 + L.wTiles; c++) {
+          if (c < 0 || c >= lv.cols) continue;
+          tset(lv, c, L.r, 1);
+          for (let rr = L.r + 1; rr < lv.rows; rr++) tset(lv, c, rr, 1);
+          lv.colSurf[c] = L.r * TS;
+        }
+      }
+    }
+    for (const lp of lv.loops) {
+      const sy = groundSurfaceAt(lv, lp.x, lp.y + LOOP_R - 22);
+      if (sy !== null) lp.y = sy - LOOP_R;
+    }
+    for (const cp of lv.checkpoints) {
+      const sy = groundSurfaceAt(lv, cp.x, cp.y - 24);
+      if (sy !== null) cp.y = sy;
+    }
+    if (lv.signpost) {
+      const sy = groundSurfaceAt(lv, lv.signpost.x, lv.signpost.y - 24);
+      if (sy !== null) lv.signpost.y = sy;
+    }
+    for (const s of lv.springs) {
+      const sy = groundSurfaceAt(lv, s.x, s.y - 14);
+      if (sy !== null) s.y = sy - 9;
+    }
+    for (const m of lv.monitors) {
+      if (m.snap) { const sy = groundSurfaceAt(lv, m.x, m.y - 10); if (sy !== null) m.y = sy - 12; }
+    }
+    for (const d of lv.dashPads) {
+      const sy = groundSurfaceAt(lv, d.x, d.y - 20);
+      if (sy !== null) d.y = sy;
+    }
+    for (const hz of lv.hazards) {
+      const sy = groundSurfaceAt(lv, hz.x + hz.w / 2, hz.y - 6);
+      if (sy !== null) hz.y = sy - hz.h;
+    }
+    for (const e of lv.enemies) {
+      if (e.type === 'buzz') continue;
+      const sy = groundSurfaceAt(lv, e.x, e.y - 26);
+      if (sy !== null) e.y = e.y0 = sy - (e.type === 'spiky' ? 12 : 11);
+    }
+    // Keep loop entry/exit run-outs clear of patrolling ground enemies
+    const clearNear = LOOP_R + 72, placeAt = LOOP_R + 90;
+    lv.enemies = lv.enemies.filter((e) => {
+      if (e.type === 'buzz') return true;
+      for (const lp of lv.loops) {
+        const dx = e.x - lp.x;
+        if (Math.abs(dx) < clearNear) {
+          const sgn = dx >= 0 ? 1 : -1;
+          const nx = lp.x + sgn * placeAt;
+          const sy = groundSurfaceAt(lv, nx, lp.y + LOOP_R - 30);
+          if (sy === null || Math.abs(sy - (e.y0 + (e.type === 'spiky' ? 12 : 11))) > 24) return false;
+          const shift = nx - e.x;
+          e.x = nx; e.x0 += shift; e.x1 += shift;
+          e.y = e.y0 = sy - (e.type === 'spiky' ? 12 : 11);
+        }
+      }
+      return true;
+    });
+    for (const p of lv.props) {
+      const sy = groundSurfaceAt(lv, p.x, p.y - 16);
+      if (sy !== null) p.y = sy;
+    }
+    // Drop decorative props sitting on sharp slope breaks so they never float
+    lv.props = lv.props.filter((p) => {
+      const c = Math.floor(p.x / TS);
+      if (c < 1 || c >= lv.cols - 1) return true;
+      const a = lv.colSurf[c - 1], b = lv.colSurf[c + 1];
+      if (a === null || b === null) return true;
+      return Math.abs(a - b) <= 14;
+    });
+  }
+  function finishBuild(lv, b) {
+    lv.cols = Math.ceil(b.x / TS) + 6;
+    lv.w = lv.cols * TS;
+    lv.tiles = new Uint8Array(lv.cols * lv.rows);
+    lv.colSurf = new Array(lv.cols).fill(null);
+    lv.startX = 56; lv.startY = 456;
+    b.build();
+    scatterProps(lv, 90, lv.w - 240, lv.index);
+    finalizeLevel(lv);
+    return lv;
+  }
+  function addLoop(lv, cx, groundY) {
+    const lp = { x: cx, y: groundY - LOOP_R, R: LOOP_R, T: LOOP_T, spr: getLoopSpr(lv.index), cool: 0 };
+    lv.loops.push(lp);
+    // iconic ring circle inside the loop
+    addRingsArc(lv, cx, lp.y, LOOP_R - 21, 0, TAU, 14);
+    return lp;
+  }
+  function addSpring(lv, x, kind = 'upY') {
+    const sy = mainGroundY(lv, x);
+    lv.springs.push({ x, y: sy - 9, kind, anim: 0, cool: 0 });
+  }
+  function addMonitor(lv, x, type, y = null) {
+    const snap = (y === null);
+    if (snap) y = mainGroundY(lv, x) - 12;
+    lv.monitors.push({ x, y, type, broken: false, bump: 0, snap });
+  }
+  function addEnemy(lv, type, x, y = null, range = 64) {
+    if (y === null) y = mainGroundY(lv, x) - 11;
+    lv.enemies.push({ type, x, y, y0: y, x0: x - range, x1: x + range, dir: -1, alive: true, t: Math.random() * 10, shootT: 1.5 + Math.random() * 2 });
+  }
+  function addPlatform(lv, xTiles, yPx, wTiles) {
+    const r = Math.round(yPx / TS), c0 = Math.round(xTiles);
+    if (!lv.platSpecs) lv.platSpecs = [];
+    lv.platSpecs.push({ c0, r, wTiles });
+  }
+  function addMover(lv, x0, y0, x1, y1, w = 48, period = 3.2, phase = 0) {
+    lv.movers.push({ x0, y0, x1, y1, w, h: 10, period, phase, x: x0, y: y0, prevX: x0, prevY: y0, dx: 0, dy: 0 });
+  }
+  function addSpikes(lv, x, w) {
+    const sy = mainGroundY(lv, x + w / 2);
+    lv.hazards.push({ x, y: sy - 13, w, h: 13 });
+  }
+  function addCheckpoint(lv, x) {
+    lv.checkpoints.push({ x, y: mainGroundY(lv, x), on: false });
+  }
+  function addDashPad(lv, x, dir = 1) {
+    lv.dashPads.push({ x, y: mainGroundY(lv, x), dir, t: 0, cool: 0 });
+  }
+  function addProp(lv, type, x, v = 0) {
+    lv.props.push({ type, x, y: mainGroundY(lv, x), v });
+  }
+  function scatterProps(lv, fromX, toX, zIdx) {
+    for (let x = fromX; x < toX; x += 110 + ((x * 7) % 90)) {
+      if (isGapAt(lv, x)) continue;
+      if (lv.loops.some(l => Math.abs(l.x - x) < 92)) continue;
+      if (lv.signpost && Math.abs(lv.signpost.x - x) < 90) continue;
+      if (lv.hazards.some(h => x > h.x - 24 && x < h.x + h.w + 24)) continue;
+      if (lv.springs.some(s => Math.abs(s.x - x) < 36)) continue;
+      if (zIdx === 0) {
+        const r = (x * 13) % 10;
+        if (r < 4) addProp(lv, 'palm', x, x % 2);
+        else if (r < 7) addProp(lv, 'flower', x);
+        else if (r < 8.5) addProp(lv, 'totem', x);
+        else addProp(lv, 'bush', x);
+      } else if (zIdx === 1) {
+        addProp(lv, ((x * 13) % 3 === 0) ? 'bush' : 'neon', x, x % 2);
+      } else {
+        if ((x * 7) % 5 < 2) addProp(lv, 'neon', x, (x >> 4) % 2);
+      }
+    }
+  }
+
+  // =============================================================
+  // Zone 1: Зелёные холмы
+  // =============================================================
+  function platTop(yPx) { return Math.round(yPx / TS) * TS; }
+  function addLedge(lv, xPx, wTiles, topY) {
+    if (!lv.ledgeSpecs) lv.ledgeSpecs = [];
+    lv.ledgeSpecs.push({ c0: Math.round(xPx / TS), r: Math.round(topY / TS), wTiles });
+  }
+  function addPlat(lv, xPx, yPx, wTiles, items) {
+    const c0 = Math.round(xPx / TS);
+    addPlatform(lv, c0, yPx, wTiles);
+    const topY = platTop(yPx), wPx = wTiles * TS, cx = c0 * TS + wPx / 2;
+    if (items === 'rings') addRingsLine(lv, cx - (wTiles - 1) * 9, topY - 22, wTiles, 18);
+    else if (items) addMonitor(lv, cx, items, topY - 12);
+    return topY;
+  }
+  function profileRings(lv, x0, n, step = 44, lift = 26) {
+    for (let i = 0; i < n; i++) {
+      const rx = x0 + i * step;
+      if (!isGapAt(lv, rx)) addRingsLine(lv, rx, profileYAt(lv, rx) - lift, 1);
+    }
+  }
+
+  function buildZone0() {
+    const lv = createEmptyLevel(0, 500, 44);
+    const b = new TerrainBuilder(lv, 480);
+    lv.profileSegs = b.segs; lv.baseY = 480;
+
+    // Opening straight + Loop 1 (0..704 @480)
+    b.flat(704);
+    addLoop(lv, 544, 480);
+    groundRings(lv, 120, 6);
+    addMonitor(lv, 290, 'ring');
+    addDashPad(lv, 424, 1);
+    addProp(lv, 'totem', 206); addProp(lv, 'totem', 224);
+
+    // Rolling hills (704..1072)
+    b.rise(96, -48).flat(112).rise(96, 48).flat(64);
+    addMonitor(lv, 856, 'shield');
+    addRingsArc(lv, 800, 428, 44, Math.PI, TAU, 7);
+    addEnemy(lv, 'moto', 1040, null, 20);
+
+    // Rollers + wooden bridge + upper speed route (1072..1712 @480)
+    b.rise(64, -32).rise(64, 32).flat(80); // to 1280
+    const brX = b.x, brY = b.y;
+    b.bridge(192); // 1280..1472
+    addRingsLine(lv, brX + 16, brY - 24, 8, 21);
+    addPlat(lv, 1344, brY - 48, 6, 'speed');
+    addEnemy(lv, 'buzz', brX + 96, brY - 128, 72);
+    addMonitor(lv, 1216, 'trap');
+    b.flat(240); // 1472..1712
+    addCheckpoint(lv, 1552);
+    groundRings(lv, 1600, 4);
+
+    // Loop 2 + red spring to sky route (1712..2352 @480)
+    b.flat(640);
+    addLoop(lv, 1712 + 224, 480);
+    addDashPad(lv, 1712 + 64, 1);
+    groundRings(lv, 1712 + 300, 4);
+    addMonitor(lv, 1712 + 420, 'ring');
+    addSpring(lv, 2304, 'upR');
+
+    // Mid lowland (2352..3216) + high sky platforms
+    b.rise(64, 32).flat(448).rise(64, -32).flat(288);
+    groundRings(lv, 2448, 3);
+    addSpikes(lv, 2536, 32);
+    addSpring(lv, 2608, 'upY');
+    addEnemy(lv, 'moto', 2736, null, 48);
+    addMonitor(lv, 2960, 'shield');
+    groundRings(lv, 3024, 4);
+    addEnemy(lv, 'crab', 3136, null, 40);
+
+    addPlat(lv, 2240, 368, 6, 'rings');
+    addPlat(lv, 2400, 336, 6, 'rings');
+    addPlat(lv, 2560, 304, 8, 'invinc');
+    addPlat(lv, 2752, 304, 6, null);
+    addPlat(lv, 2912, 336, 6, 'rings');
+    addPlat(lv, 3072, 368, 8, 'life');
+    addEnemy(lv, 'buzz', 2656, 232, 56);
+    addEnemy(lv, 'buzz', 2960, 250, 40);
+
+    // Plateau Loop 3 (3216..3872, top @416 after 3312)
+    b.rise(96, -64).flat(560);
+    addLoop(lv, 3488, b.y);
+    addDashPad(lv, 3328, 1);
+    groundRings(lv, 3616, 5);
+    addCheckpoint(lv, 3760);
+
+    // Downhill + valley Loop 4 (3872..4912, valley @544 from 4192)
+    const dX = b.x;
+    b.rise(320, 128);
+    profileRings(lv, dX + 36, 6, 48, 28);
+    b.flat(720);
+    addLoop(lv, 4528, b.y);
+    addDashPad(lv, 4288, 1);
+    addDashPad(lv, 4752, 1);
+    addMonitor(lv, 4824, 'ring');
+    addMonitor(lv, 3656, 'trap');
+    groundRings(lv, 4682, 3);
+
+    // Canyon pits (4912..5824 @480)
+    b.rise(128, -64).flat(64); // to 5104 @480
+    const g1 = b.x; b.gap(96);
+    b.flat(192);
+    const g2 = b.x; b.gap(112);
+    b.flat(320); // to 5824
+    addPlat(lv, g1 + 16, 432, 4, null);
+    addPlat(lv, g2 + 16, 432, 4, 'rings');
+    addRingsArc(lv, g1 + 48, 470, 46, Math.PI, TAU, 5);
+    addEnemy(lv, 'buzz', g2 + 56, 350, 48);
+    addMonitor(lv, 5616, 'shield');
+    groundRings(lv, 5664, 5);
+
+    // Final climb, Loop 5 & signpost (5824..7456)
+    b.rise(96, -64).flat(544); // 5824..5920 up to 416, flat to 6464
+    addLoop(lv, 6096, b.y);
+    addDashPad(lv, 5936, 1);
+    addCheckpoint(lv, 6352);
+    b.rise(96, 64).flat(560); // 6464..6560 to 480, flat 6560..7120
+    addDashPad(lv, 6624, 1);
+    groundRings(lv, 6704, 5);
+    addMonitor(lv, 6880, 'ring');
+    lv.signpost = { x: 6976, y: b.y, spinT: 0, cleared: false };
+    b.flat(336);
+
+    return finishBuild(lv, b);
+  }
+
+  function addBumper(lv, x, y) { lv.bumpers.push({ x, y, cool: 0, flash: 0 }); }
+  function addLava(lv, x0, x1, y) { lv.lavas.push({ x0, x1, y }); }
+
+  // =============================================================
+  // Zone 2: Неоновый город
+  // =============================================================
+  function buildZone1() {
+    const lv = createEmptyLevel(1, 540, 44);
+    const b = new TerrainBuilder(lv, 480);
+    lv.profileSegs = b.segs; lv.baseY = 480;
+
+    // Opening loop (0..704 @480)
+    b.flat(704);
+    addLoop(lv, 544, 480);
+    addDashPad(lv, 424, 1);
+    groundRings(lv, 120, 6);
+    addMonitor(lv, 290, 'ring');
+    addEnemy(lv, 'moto', 672, null, 18);
+
+    // Pinball bumpers on neon terrace (704..1440, top @432 after 800)
+    b.rise(96, -48).flat(640);
+    addBumper(lv, 960, 348); addBumper(lv, 1040, 300); addBumper(lv, 1120, 348);
+    addRingsArc(lv, 1040, 326, 86, Math.PI * 1.08, TAU * 0.96, 9);
+    addEnemy(lv, 'crab', 1152, null, 40);
+    addMonitor(lv, 1296, 'shield');
+    addMonitor(lv, 1232, 'trap');
+    addCheckpoint(lv, 1376);
+
+    // Pit 1 with shuttle mover + upper platform (1440..1600), island (1600..1920), Pit 2 (1920..2080), flat to 2528
+    b.gap(160);
+    b.flat(320);
+    b.gap(160);
+    b.flat(448);
+    // Bank ledges narrow effective water pits to 128px and 96px so running jumps feel crisp
+    addLedge(lv, 1440, 1, 432); addLedge(lv, 1584, 1, 432);
+    addLedge(lv, 1920, 2, 432); addLedge(lv, 2048, 2, 432);
+    addMover(lv, 1488, 416, 1552, 416, 48, 2.8);
+    addPlat(lv, 1456, 352, 6, 'rings');
+    addMover(lv, 2000, 416, 2000, 336, 48, 3.0);
+    addRingsLine(lv, 2000, 296, 3, 0, 20);
+
+    addMonitor(lv, 1664, 'speed');
+    addSpikes(lv, 1696, 32);
+    addEnemy(lv, 'crab', 2104, null, 12);
+
+    addEnemy(lv, 'moto', 2192, null, 32);
+    groundRings(lv, 2260, 4);
+    addEnemy(lv, 'buzz', 2380, 330, 48);
+    addDashPad(lv, 2464, 1);
+
+    // Neon pinball hall (2528..3904 @432)
+    b.flat(1376);
+    addLoop(lv, 2864, 432);
+    addDashPad(lv, 2576, 1);
+    addDashPad(lv, 3088, 1);
+    addSpring(lv, 3272, 'upY');
+    addBumper(lv, 3280, 340); addBumper(lv, 3360, 292); addBumper(lv, 3440, 340); addBumper(lv, 3360, 380);
+    addSpikes(lv, 3312, 96);
+    addRingsArc(lv, 3360, 316, 92, Math.PI, TAU, 9);
+    addCheckpoint(lv, 3600);
+    groundRings(lv, 3512, 3);
+    addMonitor(lv, 3696, 'shield');
+    addMonitor(lv, 3744, 'trap');
+    addEnemy(lv, 'moto', 3816, null, 36);
+
+    // High neon loop & sky bonus (3904..4672, top @352 after 4032)
+    b.rise(128, -80).flat(640);
+    addLoop(lv, 4224, b.y);
+    addDashPad(lv, 4056, 1);
+    addPlat(lv, 4336, 304, 6, 'rings');
+    addPlat(lv, 4480, 272, 6, 'life');
+    groundRings(lv, 4528, 4);
+
+    // Downhill + Loop 4 (4672..5664, valley @448 from 4928)
+    b.rise(256, 96).flat(736);
+    addLoop(lv, 5152, b.y);
+    addDashPad(lv, 4992, 1);
+    groundRings(lv, 5264, 4);
+    addDashPad(lv, 5376, 1);
+    addEnemy(lv, 'crab', 5488, null, 48);
+
+    // Rooftop pits (5664..6688 @448) — ledges trim each pit to 112px
+    b.gap(144);
+    b.flat(256);
+    b.gap(144);
+    b.flat(480);
+    addLedge(lv, 5664, 1, 448); addLedge(lv, 5792, 1, 448);
+    addLedge(lv, 6064, 1, 448); addLedge(lv, 6192, 1, 448);
+    addMover(lv, 5712, 424, 5760, 424, 48, 2.6);
+    addPlat(lv, 5680, 368, 6, 'rings');
+    addEnemy(lv, 'buzz', 5936, 340, 56);
+    groundRings(lv, 5848, 4);
+    addMover(lv, 6136, 424, 6136, 336, 48, 3.0);
+    addRingsLine(lv, 6136, 296, 3, 0, 20);
+
+    addCheckpoint(lv, 6272);
+    addPlat(lv, 6368, 400, 6, 'life');
+    addMonitor(lv, 6528, 'shield');
+    groundRings(lv, 6576, 4);
+
+    // Finale straight & signpost (6688..8016, flat @480 from 6816)
+    b.rise(128, 32).flat(864);
+    addLoop(lv, 7040, b.y);
+    addDashPad(lv, 6848, 1);
+    groundRings(lv, 7184, 5);
+    addMonitor(lv, 7360, 'ring');
+    lv.signpost = { x: 7488, y: b.y, spinT: 0, cleared: false };
+    b.flat(336);
+
+    return finishBuild(lv, b);
+  }
+
+  // =============================================================
+  // Zone 3: Огненный завод
+  // =============================================================
+  function buildZone2() {
+    const lv = createEmptyLevel(2, 540, 44);
+    const b = new TerrainBuilder(lv, 480);
+    lv.profileSegs = b.segs; lv.baseY = 480;
+    lv.gears = [];
+    for (let i = 0; i < 24; i++) {
+      lv.gears.push({ x: i * 173 + 40, y: 46 + ((i * 53) % 120), spd: ((i % 2) ? 1 : -1) * (0.5 + (i % 4) * 0.2), big: i % 3 === 0 });
+    }
+
+    // Opening loop (0..704 @480)
+    b.flat(704);
+    addLoop(lv, 544, 480);
+    addDashPad(lv, 424, 1);
+    groundRings(lv, 120, 6);
+    addMonitor(lv, 290, 'ring');
+    addEnemy(lv, 'moto', 672, null, 16);
+
+    // Spiky factory floor (704..1744: 448 mid, 480 after 1360)
+    b.rise(96, -32).flat(464).rise(96, 32).flat(384);
+    addMonitor(lv, 856, 'shield');
+    addSpikes(lv, 944, 32);
+    addRingsArc(lv, 960, 436, 40, Math.PI, TAU, 5);
+    addEnemy(lv, 'spiky', 1104, null, 40);
+    addCheckpoint(lv, 1392);
+    groundRings(lv, 1456, 5);
+    addEnemy(lv, 'spiky', 1584, null, 32);
+    addMonitor(lv, 1192, 'trap');
+
+    // Lava river 1 (1744..1936), island (1936..2224), Lava river 2 (2224..2416), flat to 3088
+    const g1 = b.x; b.gap(192);
+    b.flat(288);
+    const g2 = b.x; b.gap(192);
+    b.flat(672);
+    addLedge(lv, g1, 1, 480); addLedge(lv, g1 + 176, 1, 480);
+    addLedge(lv, g2, 1, 480); addLedge(lv, g2 + 176, 1, 480);
+    addLava(lv, g1 + 16, g1 + 176, 518);
+    addMover(lv, 1800, 448, 1880, 448, 48, 3.0);
+    addPlat(lv, 1808, 400, 4, 'rings');
+    addCheckpoint(lv, 1984);
+    groundRings(lv, 2048, 4);
+    addDashPad(lv, 2160, 1);
+
+    addLava(lv, g2 + 16, g2 + 176, 518);
+    addPlat(lv, 2304, 432, 4, null);
+    addRingsArc(lv, g2 + 96, 452, 56, Math.PI, TAU, 7);
+
+    addLoop(lv, 2688, 480);
+    addDashPad(lv, 2448, 1);
+    addMonitor(lv, 2536, 'speed');
+    addEnemy(lv, 'spiky', 2928, null, 40);
+    addMonitor(lv, 3016, 'trap');
+
+    // Plateaus (3088..3856: 416 plateau 3216..3472, then 480)
+    b.rise(128, -64).flat(256).rise(128, 64).flat(256);
+    addSpikes(lv, 3296, 32);
+    addRingsArc(lv, 3312, 408, 44, Math.PI, TAU, 5);
+    addEnemy(lv, 'buzz', 3360, 310, 64);
+    addEnemy(lv, 'crab', 3696, null, 40);
+    addSpring(lv, 3808, 'upR');
+    addPlat(lv, 3744, 368, 6, 'shield');
+
+    // Elevator & lava islands (3856..5104)
+    const gA = b.x; b.gap(224);
+    b.flat(320);
+    const gB = b.x; b.gap(224);
+    b.flat(480);
+    addLedge(lv, gA, 1, 480); addLedge(lv, gA + 208, 1, 480);
+    addLedge(lv, gB, 2, 480); addLedge(lv, gB + 192, 2, 480);
+    addLava(lv, gA + 16, gA + 208, 518);
+    addMover(lv, 3968, 464, 3968, 352, 48, 3.0);
+    addRingsLine(lv, 3968, 312, 3, 0, 20);
+
+    addCheckpoint(lv, 4144);
+    addMonitor(lv, 4240, 'ring');
+    groundRings(lv, 4296, 3);
+
+    addLava(lv, gB + 32, gB + 192, 518);
+    addPlat(lv, 4432, 432, 4, 'rings');
+    addPlat(lv, 4528, 432, 4, 'rings');
+
+    addEnemy(lv, 'spiky', 4736, null, 40);
+    addSpikes(lv, 4832, 32);
+    addEnemy(lv, 'moto', 4960, null, 32);
+    addMonitor(lv, 5032, 'invinc');
+
+    // High deck Loop 3 (5104..5616, top @416 from 5232)
+    b.rise(128, -64).flat(384);
+    addLoop(lv, 5392, b.y);
+    addDashPad(lv, 5248, 1);
+    groundRings(lv, 5536, 4);
+
+    // Ramp jump over lava canyon (5616..6352)
+    b.rise(128, 64).flat(320); // down to 480 at 5744, flat to 6064
+    addDashPad(lv, 5888, 1);
+    b.rise(96, -64); // ramp lip @416 at 6160
+    const cX = b.x; b.gap(192, 32); // canyon 6160..6352, landing @448
+    addLava(lv, cX, cX + 192, 494);
+    addRingsArc(lv, cX + 96, 446, 56, Math.PI, TAU, 7);
+
+    // Loop 4, final checkpoint & signpost (6352..7840 @448)
+    b.flat(640);
+    addLoop(lv, 6592, b.y);
+    addDashPad(lv, 6416, 1);
+    groundRings(lv, 6722, 5);
+    b.flat(512);
+    addCheckpoint(lv, 7056);
+    addMonitor(lv, 7168, 'ring');
+    lv.signpost = { x: 7280, y: b.y, spinT: 0, cleared: false };
+    b.flat(336);
+
+    return finishBuild(lv, b);
+  }
+
+  // =============================================================
+  // Game state, player physics & world interactions
+  // =============================================================
+  const GRAV = 1050, JUMP_V = -362, MAX_FALL = 475, RUN_MAX = 222, MAX_FALL_ACC = 1300;
+  const approach = (v, target, step) => v < target ? Math.min(target, v + step) : Math.max(target, v - step);
+
+  let player = null;
+  let camX = 0, camY = 0;
+  let particles = [], floats = [], debris = [], critters = [];
+  let nextLifeAt = 100;
+  let respawnX = 56, respawnY = 450;
+  let lastZoneScore = 0;
+
+  function makePlayer() {
+    return {
+      x: 56, y: 456, vx: 0, vy: 0, facing: 1,
+      grounded: true, angle: 0, hr: 14,
+      rolling: false, jumping: false, duck: false,
+      spindash: false, spinCharge: 0,
+      inLoop: null, loopA: 0, loopDir: -1, loopSpeed: 0, loopTravel: 0, loopCool: 0,
+      springTimer: 0, springLock: 0, hurtTimer: 0, invuln: 0,
+      shield: false, speedTimer: 0, invincTimer: 0,
+      dead: false, deadTimer: 0, inPit: false,
+      animT: 0, groundMover: null, dropTimer: 0, skidCool: 0, dustT: 0,
+      poseOverride: null
+    };
+  }
+
+  function addParticle(x, y, vx, vy, life, col, size = 2, grav = 0) {
+    if (particles.length > 260) particles.splice(0, 20);
+    particles.push({ x, y, vx, vy, life, max: life, col, size, grav });
+  }
+  function burst(x, y, n, cols, spd = 120, size = 2, grav = 300) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, s = spd * (0.35 + Math.random() * 0.75);
+      addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s - 20, 0.35 + Math.random() * 0.35, cols[i % cols.length], size, grav);
+    }
+  }
+  function ringSparkle(x, y) {
+    for (let i = 0; i < 5; i++) {
+      const a = i * TAU / 5;
+      addParticle(x, y, Math.cos(a) * 55, Math.sin(a) * 55, 0.26, i % 2 ? PAL.goldL : PAL.white, 2, 0);
+    }
+  }
+  function addFloat(x, y, text, col = PAL.goldL) {
+    if (floats.length > 30) floats.shift();
+    floats.push({ x, y, text, col, life: 0.95 });
+  }
+  function dustPuff(x, y, dir = 0) {
+    addParticle(x, y - 2, -dir * (30 + Math.random() * 40) + (Math.random() - 0.5) * 30, -20 - Math.random() * 40, 0.32, Math.random() < 0.5 ? '#e8e0d0' : '#c8c0b0', 3, 40);
+  }
+
+  function findLanding(lv, x, prevFeet, newFeet, allowOneWay) {
+    const c = Math.floor(x / TS);
+    if (c < 0 || c >= lv.cols) return null;
+    const r0 = clamp(Math.floor((prevFeet - 7) / TS), 0, lv.rows - 1);
+    const r1 = clamp(Math.floor((newFeet + 2) / TS), 0, lv.rows - 1);
+    let best = null;
+    for (let r = r0; r <= r1; r++) {
+      const code = lv.tiles[r * lv.cols + c];
+      if (isSolidCode(code)) {
+        const sy = surfYOfTile(code, r, x - c * TS);
+        if (sy >= prevFeet - 6.5 && sy <= newFeet + 2 && (!best || sy < best.y)) best = { y: sy, code, mover: null };
+      } else if (allowOneWay && isOneWayCode(code)) {
+        const sy = r * TS;
+        if (prevFeet <= sy + 5 && sy <= newFeet + 2 && (!best || sy < best.y)) best = { y: sy, code, mover: null };
+      }
+    }
+    if (allowOneWay) {
+      for (const m of lv.movers) {
+        if (x >= m.x - m.w / 2 && x <= m.x + m.w / 2) {
+          if (m.y >= prevFeet - 6 && m.y <= newFeet + 3 && (!best || m.y < best.y)) best = { y: m.y, code: 8, mover: m };
+        }
+      }
+    }
+    return best;
+  }
+
+  function slopeAngleAt(lv, x, feet, allowOneWay) {
+    const l = scanFloor(lv, x - 8, feet - 20, feet + 22, feet + 4, allowOneWay);
+    const r = scanFloor(lv, x + 8, feet - 20, feet + 22, feet + 4, allowOneWay);
+    if (l && r) return clamp(Math.atan2(r.y - l.y, 16), -1.05, 1.05);
+    return 0;
+  }
+
+  function spawnPlayerAt(x, y) {
+    if (!player) player = makePlayer();
+    const sy = groundSurfaceAt(level, x, y - 40);
+    player.x = x;
+    player.y = (sy !== null ? sy : y + 14) - 14;
+    player.vx = 0; player.vy = 0; player.facing = 1;
+    player.grounded = true; player.angle = 0; player.hr = 14;
+    player.rolling = false; player.jumping = false; player.duck = false;
+    player.spindash = false; player.spinCharge = 0;
+    player.inLoop = null; player.loopCool = 0;
+    player.springTimer = 0; player.springLock = 0; player.hurtTimer = 0;
+    player.dead = false; player.deadTimer = 0; player.inPit = false;
+    player.groundMover = null; player.dropTimer = 0; player.poseOverride = null;
+    player.shield = false; player.speedTimer = 0; player.invincTimer = 0;
+    player.invuln = 2.0;
+    camX = clamp(player.x - 126, 0, level.w - W);
+    camY = clamp(player.y - 140, 0, level.h - H);
+  }
+
+  function loadZone(idx, keepLives = true) {
+    zoneIndex = idx;
+    level = idx === 0 ? buildZone0() : (idx === 1 ? buildZone1() : buildZone2());
+    for (const e of level.enemies) e.homeX = e.x;
+    levelTime = 0; combo = 0; rings = 0;
+    nextLifeAt = 100;
+    cardTimer = 3.0; goalTimer = 0; goalBonuses = null;
+    shake = 0; flash = 0;
+    particles = []; floats = []; debris = []; critters = [];
+    lastZoneScore = score;
+    respawnX = level.startX; respawnY = level.startY;
+    spawnPlayerAt(level.startX, level.startY);
+    player.invuln = 0;
+    hideAllOverlays();
+    document.getElementById('touch').classList.add('visible');
+    mode = 'playing';
+    startMusic();
+  }
+
+  function hideAllOverlays() {
+    for (const id of ['menuOv', 'pauseOv', 'goalOv', 'overOv']) document.getElementById(id).classList.add('hidden');
+  }
+
+  function startGame(z = 0) {
+    initAudio();
+    score = 0; lives = 3; bestScore = readBest();
+    loadZone(z, true);
+  }
+
+  function restartAll() { startGame(0); }
+
+  function setPaused(p) {
+    if (p && mode === 'playing') {
+      mode = 'paused';
+      document.getElementById('pauseOv').classList.remove('hidden');
+    } else if (!p && mode === 'paused') {
+      mode = 'playing';
+      document.getElementById('pauseOv').classList.add('hidden');
+      initAudio();
+    }
+  }
+
+  function goToMenu() {
+    if (zoneIndex !== 0 || !level) {
+      zoneIndex = 0;
+      level = buildZone0();
+      for (const e of level.enemies) e.homeX = e.x;
+    }
+    particles = []; floats = []; debris = []; critters = [];
+    shake = 0; flash = 0; cardTimer = 0; goalBonuses = null;
+    rings = 0; levelTime = 0;
+    spawnPlayerAt(level.startX, level.startY);
+    player.invuln = 0;
+    camX = 310; camY = 308;
+    mode = 'menu';
+    stopMusic();
+    hideAllOverlays();
+    document.getElementById('menuOv').classList.remove('hidden');
+    document.getElementById('touch').classList.remove('visible');
+  }
+
+  function scatterRings(x, y, count) {
+    const n = Math.min(count, 32);
+    let placed = 0;
+    for (let i = 0; i < n; i++) {
+      const a = i * TAU / n;
+      const spd = (i % 2 === 0) ? 135 : 205;
+      level.rings.push({
+        x: x, y: y - 4,
+        taken: false,
+        vx: Math.cos(a) * spd * 1.05,
+        vy: Math.sin(a) * spd - 70,
+        sc: true, t: 0, age: 0, base: false
+      });
+      placed++;
+    }
+  }
+
+  function killPlayer(inPit = false) {
+    if (player.dead) return;
+    player.dead = true;
+    player.deadTimer = inPit ? 0.6 : 0;
+    player.inPit = inPit;
+    player.inLoop = null;
+    player.spindash = false;
+    player.vx = 0;
+    player.vy = inPit ? 180 : -340;
+    player.grounded = false;
+    lives = Math.max(0, lives - 1);
+    shake = 5;
+    sfx('die');
+    stopMusic();
+  }
+
+  function hurtPlayer(srcX) {
+    if (player.dead || player.invuln > 0 || player.hurtTimer > 0 || player.invincTimer > 0) return;
+    if (player.shield) {
+      player.shield = false;
+      player.invuln = 2.0;
+      burst(player.x, player.y, 16, [PAL.cyan, '#98ecff', PAL.white], 140, 2, 60);
+      sfx('pop');
+    } else if (rings > 0) {
+      scatterRings(player.x, player.y, rings);
+      rings = 0;
+      player.invuln = 2.0;
+      sfx('hurt');
+    } else {
+      killPlayer(false);
+      return;
+    }
+    const away = player.x < srcX ? -1 : 1;
+    player.vx = away * 155;
+    player.vy = -215;
+    player.grounded = false;
+    player.jumping = false; player.rolling = false; player.spindash = false;
+    player.duck = false; player.inLoop = null;
+    player.hr = 14;
+    player.hurtTimer = 0.42;
+    shake = 5;
+  }
+
+  function giveRingBonus(n) {
+    rings += n;
+    while (rings >= nextLifeAt) {
+      nextLifeAt += 100;
+      lives++;
+      sfx('lifeup');
+      addFloat(player.x, player.y - 34, '1UP!', PAL.greenL);
+    }
+  }
+
+  function breakMonitor(m) {
+    if (m.broken) return;
+    m.broken = true;
+    sfx('pop');
+    burst(m.x, m.y, 14, [PAL.greyL, PAL.grey, PAL.orange, PAL.goldL], 130, 2, 350);
+    for (let i = 0; i < 5; i++) {
+      debris.push({ x: m.x, y: m.y, vx: (Math.random() - 0.5) * 180, vy: -120 - Math.random() * 100, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14, life: 0.9, col: i % 2 ? PAL.greyL : PAL.greyD });
+    }
+    switch (m.type) {
+      case 'ring':
+        giveRingBonus(10); sfx('ring'); addFloat(m.x, m.y - 18, '+10 КОЛЕЦ', PAL.goldL);
+        ringSparkle(m.x, m.y); break;
+      case 'shield':
+        player.shield = true; sfx('shield'); addFloat(m.x, m.y - 18, 'ЩИТ!', PAL.cyan); break;
+      case 'speed':
+        player.speedTimer = 12; sfx('power'); addFloat(m.x, m.y - 18, 'СКОРОСТЬ!', PAL.redL); break;
+      case 'invinc':
+        player.invincTimer = 14; sfx('power'); addFloat(m.x, m.y - 18, 'НЕУЯЗВИМОСТЬ!', PAL.goldL); break;
+      case 'life':
+        lives++; sfx('lifeup'); addFloat(m.x, m.y - 18, '1UP!', PAL.greenL); break;
+      case 'trap':
+        addFloat(m.x, m.y - 18, 'ЛОВУШКА!', PAL.redL);
+        player.invuln = 0;
+        hurtPlayer(m.x);
+        break;
+    }
+  }
+
+  function updatePlayer(dt) {
+    const p = player, lv = level;
+
+    if (p.dead) {
+      p.deadTimer += dt;
+      if (!p.inPit) p.vy = Math.min(MAX_FALL, p.vy + GRAV * dt);
+      p.y += p.vy * dt;
+      if (p.deadTimer > 1.55) {
+        if (lives > 0) {
+          spawnPlayerAt(respawnX, respawnY);
+          for (const e of lv.enemies) { e.alive = true; e.x = e.homeX; e.shootT = 2.0; }
+          lv.projectiles = [];
+          startMusic();
+        } else {
+          saveBest();
+          mode = 'over';
+          document.getElementById('overTitle').textContent = 'ИГРА ОКОНЧЕНА';
+          document.getElementById('overStats').innerHTML =
+            'Зона: <b>' + ZONE_THEMES[zoneIndex].name + '</b><br>Счёт: <b>' + score + '</b><br>Рекорд: <b>' + bestScore + '</b>';
+          hideAllOverlays();
+          document.getElementById('overOv').classList.remove('hidden');
+          document.getElementById('touch').classList.remove('visible');
+        }
+      }
+      return;
+    }
+
+    // Timers
+    p.invuln = Math.max(0, p.invuln - dt);
+    p.invincTimer = Math.max(0, p.invincTimer - dt);
+    p.speedTimer = Math.max(0, p.speedTimer - dt);
+    p.hurtTimer = Math.max(0, p.hurtTimer - dt);
+    p.springTimer = Math.max(0, p.springTimer - dt);
+    p.springLock = Math.max(0, p.springLock - dt);
+    p.dropTimer = Math.max(0, p.dropTimer - dt);
+    p.loopCool = Math.max(0, p.loopCool - dt);
+    p.skidCool = Math.max(0, p.skidCool - dt);
+
+    const dirIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+
+    // ---------------- LOOP OBJECT PHYSICS ----------------
+    if (p.inLoop) {
+      const lp = p.inLoop;
+      p.hr = 11;
+      p.loopSpeed = clamp(p.loopSpeed + GRAV * 0.07 * p.loopDir * Math.cos(p.loopA) * dt, 85, 560);
+      const prevA = p.loopA;
+      p.loopA += p.loopDir * (p.loopSpeed / lp.R) * dt;
+      p.loopTravel += Math.abs(p.loopA - prevA);
+
+      const rad = lp.R - p.hr;
+      p.x = lp.x + Math.cos(p.loopA) * rad;
+      p.y = lp.y + Math.sin(p.loopA) * rad;
+      p.vx = -p.loopDir * Math.sin(p.loopA) * p.loopSpeed;
+      p.vy = p.loopDir * Math.cos(p.loopA) * p.loopSpeed;
+
+      if (Math.random() < 0.5) addParticle(p.x - p.vx * 0.02, p.y - p.vy * 0.02, -p.vx * 0.1, -p.vy * 0.1, 0.18, '#ffffff', 1, 0);
+
+      if (p.loopTravel >= TAU - 0.03) {
+        const G = lp.y + lp.R;
+        const exitDir = p.loopDir === -1 ? 1 : -1;
+        p.hr = p.rolling ? 11 : 14;
+        p.x = lp.x + exitDir * 10;
+        p.y = G - p.hr;
+        p.grounded = true;
+        p.angle = 0; p.vy = 0;
+        p.vx = exitDir * p.loopSpeed;
+        p.inLoop = null;
+        p.loopCool = 0.5; lp.cool = 0.6;
+        p.jumping = false;
+      }
+      return;
+    }
+
+    // Try entering a loop when running fast on flat ground
+    if (p.grounded && p.loopCool <= 0 && Math.abs(p.vx) >= 168 && !p.spindash) {
+      for (const lp of lv.loops) {
+        if (lp.cool > 0) continue;
+        const G = lp.y + lp.R;
+        const feet = p.y + p.hr;
+        if (Math.abs(feet - G) > 14) continue;
+        const goingRight = p.vx > 0 && p.x >= lp.x - 4 && p.x <= lp.x + 22;
+        const goingLeft = p.vx < 0 && p.x <= lp.x + 4 && p.x >= lp.x - 22;
+        if (goingRight || goingLeft) {
+          p.inLoop = lp;
+          p.loopA = Math.PI / 2;
+          p.loopDir = goingRight ? -1 : 1;
+          p.loopSpeed = clamp(Math.abs(p.vx), 195, 520);
+          p.loopTravel = 0;
+          p.duck = false; p.spindash = false; p.jumping = false;
+          p.hr = 11;
+          p.x = lp.x + (goingRight ? -2 : 2);
+          p.y = G - p.hr;
+          return;
+        }
+      }
+    }
+
+    // One-way platform directly under feet (for Down+Jump drop-through priority over spin-dash)
+    const dropUnder = (p.grounded && input.down) ? scanFloor(lv, p.x, p.y + p.hr - 4, p.y + p.hr + 4, p.y + p.hr, true) : null;
+    const canDropPlat = !!(dropUnder && dropUnder.code === 8 && !dropUnder.mover && dropUnder.y >= p.y + p.hr - 4);
+
+    // ---------------- SPIN DASH ----------------
+    if (p.spindash) {
+      p.hr = 11;
+      p.spinCharge = Math.max(1.2, p.spinCharge - dt * 1.4);
+      if (input.left && !input.right) p.facing = -1;
+      if (input.right && !input.left) p.facing = 1;
+      if (input.jumpPressed) {
+        p.spinCharge = Math.min(8.5, p.spinCharge + 1.8);
+        sfx('rev');
+        for (let i = 0; i < 5; i++) dustPuff(p.x - p.facing * 10, p.y + 8, p.facing);
+      }
+      p.x += (Math.random() - 0.5) * 1.6;
+      p.dustT += dt;
+      if (p.dustT > 0.04) { p.dustT = 0; dustPuff(p.x - p.facing * 10, p.y + 9, p.facing); }
+      if (!input.down) {
+        // Release dash!
+        p.spindash = false; p.rolling = true; p.duck = false;
+        p.vx = p.facing * (268 + p.spinCharge * 16);
+        p.spinCharge = 0;
+        sfx('dash');
+        shake = 2.5;
+        for (let i = 0; i < 12; i++) dustPuff(p.x - p.facing * 10, p.y + 8, p.facing);
+      }
+    } else if (p.grounded && input.down && p.hurtTimer <= 0) {
+      if (!p.rolling && Math.abs(p.vx) > 45) {
+        p.rolling = true; p.hr = 11; p.duck = false;
+        p.vx *= 1.06;
+        sfx('roll');
+      } else if (!p.rolling) {
+        p.duck = true;
+        p.hr = 12;
+        if (input.jumpPressed && !canDropPlat) {
+          p.spindash = true; p.duck = false; p.spinCharge = 2.3;
+          sfx('rev');
+          for (let i = 0; i < 6; i++) dustPuff(p.x - p.facing * 10, p.y + 8, p.facing);
+        }
+      }
+    } else {
+      p.duck = false;
+      if (!p.grounded && !p.jumping && !p.rolling) p.hr = 14;
+      if (p.grounded && p.rolling && !input.down && Math.abs(p.vx) < 28) {
+        p.rolling = false; p.hr = 14;
+      }
+    }
+
+    // ---------------- JUMP / DROP-THROUGH ----------------
+    if (input.jumpPressed && p.grounded && !p.spindash && p.hurtTimer <= 0) {
+      // Drop through one-way platform if holding Down on bridge/platform
+      const feet = p.y + p.hr;
+      const under = scanFloor(lv, p.x, feet - 4, feet + 4, feet, true);
+      if (canDropPlat || (input.down && under && under.code === 8 && !under.mover && under.y >= feet - 4)) {
+        p.dropTimer = 0.26; p.grounded = false; p.jumping = false; p.vy = 25; p.y += 3; p.hr = 12;
+        p.duck = false; p.spindash = false; input.jumpPressed = false;
+      } else if (!(input.down && p.duck)) {
+        p.vy = JUMP_V + Math.sin(p.angle) * Math.abs(p.vx) * 0.32;
+        p.grounded = false; p.groundMover = null;
+        p.jumping = true; p.rolling = false; p.duck = false; p.hr = 11;
+        sfx('jump');
+      }
+    }
+
+    const maxRun = p.speedTimer > 0 ? 305 : RUN_MAX;
+
+    // ---------------- HORIZONTAL & GROUND FORCES ----------------
+    if (p.hurtTimer <= 0 && p.springLock <= 0) {
+      if (p.grounded) {
+        const sinA = Math.sin(p.angle);
+        p.vx += GRAV * sinA * (p.rolling ? 1.2 : 0.55) * dt;
+        if (!p.spindash) {
+          if (dirIn !== 0) {
+            if (!p.rolling) p.facing = dirIn;
+            if (p.rolling) {
+              p.vx = clamp(p.vx + dirIn * 260 * dt, -maxRun * 1.15, maxRun * 1.15);
+            } else if (Math.abs(p.vx) > 120 && Math.sign(p.vx) !== dirIn) {
+              // Skid!
+              p.vx += dirIn * 2000 * dt;
+              if (p.skidCool <= 0) { sfx('skid'); p.skidCool = 0.32; }
+              if (Math.random() < 0.6) dustPuff(p.x - dirIn * 6, p.y + p.hr - 1, -dirIn);
+            } else {
+              const acc = p.speedTimer > 0 ? 1750 : 1160;
+              if (Math.abs(p.vx) < maxRun) p.vx = clamp(p.vx + dirIn * acc * dt, -maxRun, maxRun);
+              else p.vx = approach(p.vx, dirIn * maxRun, 130 * dt);
+            }
+          } else {
+            const fr = p.rolling ? 125 : 450;
+            p.vx = approach(p.vx, 0, fr * dt);
+          }
+        }
+      } else {
+        // Air control
+        if (dirIn !== 0 && !p.spindash) {
+          const airAcc = p.jumping ? 1350 : 900;
+          if (Math.sign(p.vx) !== dirIn) p.vx += dirIn * airAcc * dt;
+          else if (Math.abs(p.vx) < maxRun) p.vx = approach(p.vx, dirIn * maxRun, airAcc * dt);
+          p.facing = dirIn;
+        }
+      }
+    }
+
+    // Rolling drag if rolling without Down held
+    if (p.rolling && !input.down && p.grounded) {
+      p.vx = approach(p.vx, 0, 70 * dt);
+    }
+
+    // ---------------- MOVE & COLLIDE ----------------
+    if (p.grounded && p.groundMover) {
+      p.x += p.groundMover.dx;
+      p.y += p.groundMover.dy;
+    }
+
+    // X movement with wall collision
+    const dx = p.vx * dt;
+    if (Math.abs(dx) > 0.001) {
+      const sgn = dx > 0 ? 1 : -1;
+      const probeX = p.x + dx + sgn * 8;
+      const hipY = p.y + p.hr - 11;
+      const midY = p.y - 2;
+      if (wallAt(lv, probeX, midY) || (wallAt(lv, probeX, hipY) && !(p.grounded && !wallAt(lv, probeX, midY - 12)))) {
+        // Try pixel-step to wall face
+        let okX = p.x;
+        for (let s = 1; s <= Math.ceil(Math.abs(dx)); s++) {
+          const testX = p.x + sgn * Math.min(s, Math.abs(dx));
+          if (!wallAt(lv, testX + sgn * 8, midY) && !(wallAt(lv, testX + sgn * 8, hipY) && !(p.grounded && !wallAt(lv, testX + sgn * 8, midY - 12)))) okX = testX;
+          else break;
+        }
+        p.x = okX;
+        p.vx = 0;
+        if (p.spindash) { p.spindash = false; p.rolling = false; p.hr = 14; }
+      } else {
+        p.x += dx;
+      }
+    }
+    p.x = clamp(p.x, 12, lv.w - 12);
+
+    // Y movement
+    if (p.grounded) {
+      const feet = p.y + p.hr;
+      const g = scanFloor(lv, p.x, feet - 15, feet + 18, feet, p.dropTimer <= 0);
+      if (g) {
+        p.y = g.y - p.hr;
+        p.vy = 0;
+        p.groundMover = g.mover;
+        p.angle = slopeAngleAt(lv, p.x, g.y, p.dropTimer <= 0);
+        // Slope pull on steeper hills
+      } else {
+        // Ran off a ledge or steep ramp lip -> convert slope momentum into launch
+        p.grounded = false;
+        p.groundMover = null;
+        p.jumping = false;
+        p.vy = clamp(p.vx * Math.tan(p.angle) * 0.9, -380, 90);
+        if (p.rolling) p.hr = 11;
+      }
+    } else {
+      p.vy = Math.min(MAX_FALL, p.vy + GRAV * dt);
+      if (p.jumping && !input.jump && p.vy < -155) p.vy = -155;
+
+      const prevY = p.y;
+      const prevFeet = prevY + p.hr;
+      p.y += p.vy * dt;
+
+      if (p.vy < 0) {
+        const headY = p.y - p.hr;
+        const b1 = ceilingAt(lv, p.x - 6, headY), b2 = ceilingAt(lv, p.x + 6, headY), b0 = ceilingAt(lv, p.x, headY);
+        const bot = [b1, b2, b0].filter(v => v !== null);
+        if (bot.length) {
+          p.y = Math.max(...bot) + p.hr + 0.5;
+          p.vy = 14;
+          p.jumping = false;
+        }
+      } else {
+        // Landing sensors (center + sides)
+        let best = findLanding(lv, p.x, prevFeet, p.y + p.hr, p.dropTimer <= 0);
+        const bl = findLanding(lv, p.x - 5, prevFeet, p.y + p.hr, p.dropTimer <= 0);
+        const br = findLanding(lv, p.x + 5, prevFeet, p.y + p.hr, p.dropTimer <= 0);
+        if (bl && (!best || bl.y < best.y)) best = bl;
+        if (br && (!best || br.y < best.y)) best = br;
+        if (best) {
+          const impact = p.vy;
+          p.y = best.y - p.hr;
+          p.grounded = true;
+          p.jumping = false;
+          p.groundMover = best.mover;
+          p.angle = slopeAngleAt(lv, p.x, best.y, p.dropTimer <= 0);
+          p.vy = 0;
+          // Slope momentum conversion (roll downhill faster!)
+          if (!p.rolling) p.vx = clamp(p.vx + Math.sin(p.angle) * impact * 0.4, -520, 520);
+          if (impact > 260) { sfx('land'); for (let i = 0; i < 4; i++) dustPuff(p.x + (Math.random() - 0.5) * 12, best.y, 0); }
+          if (!input.down && p.rolling && Math.abs(p.vx) < 40) { p.rolling = false; p.hr = 14; }
+          else if (p.rolling) p.hr = 11;
+          else p.hr = p.duck ? 12 : 14;
+          combo = 0;
+        }
+      }
+    }
+
+    // Pit fall check
+    if (zoneIndex === 0 && p.vy > 0 && p.y + p.hr > 520) {
+      // Splash into canyon water (only over columns with no solid ground above the waterline)
+      const c = clamp(Math.floor(p.x / TS), 0, lv.cols - 1);
+      let solidAbove = false;
+      for (let r = 0; r * TS < 518; r++) { if (isSolidCode(tget(lv, c, r))) { solidAbove = true; break; } }
+      if (!solidAbove) {
+        burst(p.x, 520, 22, ['#88dcff', '#38a8f8', '#ffffff'], 140, 3, 260);
+        killPlayer(true);
+        return;
+      }
+    }
+    if (p.y > lv.killY) { killPlayer(true); return; }
+
+    // ---------------- OBJECTS INTERACTION ----------------
+    // Dash pads
+    for (const d of lv.dashPads) {
+      d.cool = Math.max(0, d.cool - dt);
+      if (Math.abs(p.x - d.x) < 18 && Math.abs((p.y + p.hr) - d.y) < 12 && d.cool <= 0 && p.grounded) {
+        p.vx = d.dir * 405; p.facing = d.dir;
+        if (p.rolling) { p.rolling = false; p.hr = 14; }
+        d.cool = 0.45;
+        sfx('dash');
+        burst(d.x, d.y - 4, 10, [PAL.goldL, PAL.cyan, PAL.white], 130, 2, 0);
+        p.speedTrailT = 0.35;
+      }
+    }
+
+    // Springs
+    for (const s of lv.springs) {
+      s.cool = Math.max(0, s.cool - dt);
+      s.anim = Math.max(0, s.anim - dt);
+      if (s.cool <= 0 && Math.abs(p.x - s.x) < 20 && Math.abs(p.y - s.y) < 23 && p.hurtTimer <= 0) {
+        switch (s.kind) {
+          case 'upY': p.vy = -412; break;
+          case 'upR': p.vy = -492; break;
+          case 'right': p.vx = 395; p.facing = 1; if (!p.grounded) p.vy = Math.min(p.vy, -70); break;
+          case 'left': p.vx = -395; p.facing = -1; if (!p.grounded) p.vy = Math.min(p.vy, -70); break;
+          case 'diagR': p.vx = 300; p.vy = -382; p.facing = 1; break;
+          case 'diagL': p.vx = -300; p.vy = -382; p.facing = -1; break;
+        }
+        p.grounded = false; p.groundMover = null;
+        p.jumping = false; p.rolling = false; p.spindash = false; p.duck = false;
+        p.springTimer = 0.5; p.springLock = 0.14; p.hr = 14;
+        s.anim = 0.3; s.cool = 0.25;
+        sfx('spring');
+        burst(s.x, s.y - 8, 6, [PAL.goldL, PAL.white], 80, 1, 0);
+      }
+    }
+
+    // Bumpers
+    for (const b of lv.bumpers) {
+      b.cool = Math.max(0, b.cool - dt);
+      b.flash = Math.max(0, b.flash - dt);
+      if (b.cool <= 0) {
+        const dx = p.x - b.x, dy = p.y - b.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 25) {
+          const a = dist > 0.5 ? Math.atan2(dy, dx) : -Math.PI / 2;
+          p.vx = Math.cos(a) * 390; p.vy = Math.sin(a) * 390;
+          p.grounded = false; p.jumping = false; p.rolling = false; p.duck = false; p.hr = 14;
+          p.springTimer = 0.35; p.springLock = 0.12;
+          b.cool = 0.2; b.flash = 0.25;
+          score += 10;
+          sfx('bump');
+          burst(b.x, b.y, 10, [PAL.pink, PAL.cyan, PAL.goldL], 140, 2, 0);
+        }
+      }
+    }
+
+    // Lava pools
+    for (const l of lv.lavas) {
+      if (p.x > l.x0 - 4 && p.x < l.x1 + 4 && p.y + p.hr > l.y - 2 && p.y < l.y + 60) {
+        // Bounce out of lava with damage (even shield protects via hurtPlayer logic)
+        p.invuln = Math.max(p.invuln, 0); // hurtPlayer handles invuln; if invuln active just bounce high without damage
+        const wasInv = p.invuln > 0;
+        if (!wasInv) hurtPlayer(p.x);
+        if (p.dead) return;
+        p.vy = -440;
+        p.grounded = false; p.jumping = false;
+        p.invuln = Math.max(p.invuln, 1.2);
+        burst(p.x, l.y, 16, ['#ff5820', '#ffd838', '#ff9820'], 150, 3, 300);
+      }
+    }
+
+    // Hazards (spikes)
+    if (p.hurtTimer <= 0) {
+      for (const h of lv.hazards) {
+        if (p.x + 7 > h.x + 2 && p.x - 7 < h.x + h.w - 2 && p.y + p.hr - 2 > h.y + 5 && p.y - p.hr + 4 < h.y + h.h) {
+          hurtPlayer(h.x + h.w / 2);
+          if (p.dead) return;
+          break;
+        }
+      }
+    }
+
+    // Monitors
+    for (const m of lv.monitors) {
+      if (m.broken) continue;
+      const ox = Math.abs(p.x - m.x), oy = Math.abs(p.y - m.y);
+      if (ox < 19 && oy < p.hr + 11) {
+        const canBreak = p.invincTimer > 0 || p.rolling || p.spindash || p.jumping || !p.grounded || Math.abs(p.vx) > 165 || p.hurtTimer > 0;
+        if (canBreak) {
+          const fromBelow = p.vy < 0 && p.y > m.y - 2;
+          breakMonitor(m);
+          if (fromBelow) p.vy = -165;
+          if (p.dead) return;
+        } else if (p.vy > 60 && p.y + p.hr < m.y - 2) {
+          // Gentle landing on top of monitor when not attacking; never block running
+          p.y = m.y - 12 - p.hr;
+          p.grounded = true; p.vy = 0; p.groundMover = null;
+        }
+      }
+    }
+
+    // Pose animation timer & dust/speed effects
+    const spd = Math.abs(p.vx);
+    p.animT += dt * (p.rolling || p.jumping ? clamp(spd / 14, 8, 34) : (p.speedTimer > 0 || spd > 240 ? 26 : clamp(spd / 9, 7, 20)));
+    if (p.grounded && spd > 120 && Math.random() < dt * 12) dustPuff(p.x - p.facing * 8, p.y + p.hr - 1, p.facing);
+    if (p.speedTimer > 0 && Math.random() < dt * 30) {
+      addParticle(p.x - p.facing * 12, p.y + (Math.random() - 0.5) * 16, -p.facing * 80, 0, 0.22, Math.random() < 0.5 ? PAL.cyan : PAL.goldL, 2, 0);
+    }
+    if (p.invincTimer > 0 && Math.random() < dt * 40) {
+      const a = Math.random() * TAU;
+      addParticle(p.x + Math.cos(a) * 14, p.y + Math.sin(a) * 14, Math.cos(a) * 40, Math.sin(a) * 40, 0.3, Math.random() < 0.5 ? PAL.goldL : PAL.white, 2, 0);
+    }
+    if (spd > 285 && p.grounded) {
+      // Speed lines
+      addParticle(p.x - p.facing * 24, p.y + (Math.random() - 0.5) * 24, -p.facing * 220, 0, 0.14, 'rgba(255,255,255,0.8)', 1, 0);
+    }
+  }
+
+  function saveBest() {
+    if (score > bestScore) {
+      bestScore = score;
+      try { localStorage.setItem('kakSonicBest', String(bestScore)); } catch (e) {}
+    }
+  }
+
+  function destroyEnemy(e) {
+    e.alive = false;
+    const pts = [100, 200, 500, 1000][Math.min(combo, 3)];
+    combo++;
+    score += pts;
+    sfx('pop');
+    shake = Math.max(shake, 2.5);
+    burst(e.x, e.y, 20, [PAL.orange, PAL.goldL, PAL.white, PAL.redL], 175, 3, 260);
+    addParticle(e.x, e.y, 0, 0, 0.22, '#ffffff', 14, 0);
+    for (let i = 0; i < 6; i++) {
+      debris.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 220, vy: -110 - Math.random() * 160, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 16, life: 0.85, col: [PAL.greyL, PAL.red, '#2860d8'][i % 3] });
+    }
+    critters.push({ x: e.x, y: e.y, vx: (Math.random() < 0.5 ? -1 : 1) * 38, vy: -130, kind: Math.random() < 0.5 ? 0 : 1, t: 0, life: 5.5, wait: 0 });
+    addFloat(e.x, e.y - 16, '+' + pts, PAL.goldL);
+  }
+
+  function updateWorld(dt) {
+    const lv = level, p = player;
+
+    for (const lp of lv.loops) lp.cool = Math.max(0, lp.cool - dt);
+
+    // Moving platforms
+    for (const m of lv.movers) {
+      m.prevX = m.x; m.prevY = m.y;
+      const ph = ((clock / m.period + m.phase) % 1 + 1) % 1;
+      const k = 0.5 - 0.5 * Math.cos(ph * TAU);
+      m.x = lerp(m.x0, m.x1, k);
+      m.y = lerp(m.y0, m.y1, k);
+      m.dx = m.x - m.prevX; m.dy = m.y - m.prevY;
+    }
+
+    if (mode === 'playing') {
+      // Rings (base + scattered)
+      for (let i = 0; i < lv.rings.length; i++) {
+        const r = lv.rings[i];
+        if (r.taken) continue;
+        if (r.sc) {
+          r.age += dt; r.t += dt;
+          if (r.age > 4.2 || r.y > lv.h + 30) { r.taken = true; continue; }
+          if (Math.abs(r.x - p.x) > 560) continue;
+          r.vy += GRAV * 0.62 * dt;
+          const prevY = r.y;
+          r.x += r.vx * dt;
+          if (wallAt(lv, r.x + (r.vx > 0 ? 5 : -5), r.y)) { r.x -= r.vx * dt; r.vx *= -0.65; }
+          r.y += r.vy * dt;
+          if (r.vy > 0) {
+            const g = scanFloor(lv, r.x, prevY + 4, r.y + 8, prevY + 6, true);
+            if (g && r.y + 6 >= g.y && prevY + 6 <= g.y + 7) {
+              r.y = g.y - 6;
+              r.vy = Math.abs(r.vy) < 45 ? 0 : -r.vy * 0.56;
+              r.vx *= 0.8;
+            }
+          }
+          if (r.age > 4.0) continue; // blink out at end
+        }
+        const pickR = p.shield ? 27 : 19;
+        if (!p.dead && (!r.sc || r.age > 0.65) && Math.hypot(p.x - r.x, p.y - r.y) < pickR) {
+          r.taken = true;
+          score += 10;
+          ringSparkle(r.x, r.y);
+          sfx('ring');
+          giveRingBonus(1);
+        }
+      }
+
+      // Enemies
+      for (const e of lv.enemies) {
+        if (!e.alive) continue;
+        if (Math.abs(e.x - p.x) > 480) continue;
+        e.t += dt;
+        if (e.type === 'moto' || e.type === 'spiky') {
+          const spd = e.type === 'moto' ? 44 : 33;
+          const off = e.type === 'spiky' ? 12 : 11;
+          if (!scanFloor(lv, e.x + e.dir * 15, e.y, e.y + 42, e.y + off, true)) e.dir = -e.dir;
+          e.x += e.dir * spd * dt;
+          if (e.x < e.x0) { e.x = e.x0; e.dir = 1; }
+          if (e.x > e.x1) { e.x = e.x1; e.dir = -1; }
+          const g = scanFloor(lv, e.x, e.y, e.y + 40, e.y + off, true);
+          if (g) e.y = g.y - off;
+          // turn at walls
+          if (wallAt(lv, e.x + e.dir * 14, e.y)) { e.dir = -e.dir; e.x += e.dir * 2; }
+        } else if (e.type === 'crab') {
+          if (!scanFloor(lv, e.x + e.dir * 15, e.y, e.y + 42, e.y + 11, true)) e.dir = -e.dir;
+          e.x += e.dir * 26 * dt;
+          if (e.x < e.x0) { e.x = e.x0; e.dir = 1; }
+          if (e.x > e.x1) { e.x = e.x1; e.dir = -1; }
+          const g = scanFloor(lv, e.x, e.y, e.y + 40, e.y + 11, true);
+          if (g) e.y = g.y - 11;
+          e.shootT -= dt;
+          if (e.shootT <= 0 && Math.abs(p.x - e.x) < 210 && !p.dead) {
+            e.shootT = 3.2;
+            lv.projectiles.push({ x: e.x - 8, y: e.y - 6, vx: -105, vy: -200, grav: 520, life: 3.4 });
+            lv.projectiles.push({ x: e.x + 8, y: e.y - 6, vx: 105, vy: -200, grav: 520, life: 3.4 });
+            tone('square', 700, 350, 0.12, 0.06);
+          }
+        } else if (e.type === 'buzz') {
+          e.x += e.dir * 52 * dt;
+          if (e.x < e.x0) { e.x = e.x0; e.dir = 1; }
+          if (e.x > e.x1) { e.x = e.x1; e.dir = -1; }
+          e.y = e.y0 + Math.sin(e.t * 2.8) * 6;
+          e.shootT -= dt;
+          if (e.shootT <= 0 && Math.abs(p.x - e.x) < 240 && !p.dead) {
+            e.shootT = 2.7 + Math.random() * 0.8;
+            const a = Math.atan2(p.y - (e.y + 10), p.x - e.x);
+            lv.projectiles.push({ x: e.x + Math.cos(a) * 12, y: e.y + 10, vx: Math.cos(a) * 155, vy: Math.sin(a) * 155, grav: 0, life: 3.2 });
+            tone('sawtooth', 900, 300, 0.12, 0.06);
+          }
+        }
+
+        // Player vs enemy
+        if (!p.dead && !p.inLoop && p.hurtTimer <= 0) {
+          if (Math.abs(p.x - e.x) < 20 && Math.abs(p.y - e.y) < p.hr + 10) {
+            const canAttack = p.invincTimer > 0 || p.rolling || p.jumping;
+            const spikyBlocked = (e.type === 'spiky' && !p.rolling && p.invincTimer <= 0);
+            if (canAttack && !spikyBlocked) {
+              destroyEnemy(e);
+              if (p.jumping && p.invincTimer <= 0) p.vy = input.jump ? -325 : -232;
+            } else {
+              hurtPlayer(e.x);
+            }
+          }
+        }
+      }
+
+      // Projectiles
+      for (let i = lv.projectiles.length - 1; i >= 0; i--) {
+        const pr = lv.projectiles[i];
+        pr.life -= dt;
+        pr.vy += (pr.grav || 0) * dt;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        let kill = pr.life <= 0 || Math.abs(pr.x - camX) > 600;
+        if (!kill) {
+          const tc = tget(lv, Math.floor(pr.x / TS), Math.floor(pr.y / TS));
+          if (isSolidCode(tc)) { kill = true; burst(pr.x, pr.y, 4, [PAL.orange, PAL.goldL], 70, 2, 100); }
+        }
+        if (!kill && !p.dead && Math.hypot(pr.x - p.x, pr.y - p.y) < p.hr + 4) {
+          kill = true;
+          hurtPlayer(pr.x);
+        }
+        if (kill) lv.projectiles.splice(i, 1);
+      }
+
+      // Checkpoints
+      for (const cp of lv.checkpoints) {
+        if (!cp.on && Math.abs(p.x - cp.x) < 24 && Math.abs((p.y + p.hr) - cp.y) < 52) {
+          cp.on = true;
+          respawnX = cp.x; respawnY = cp.y - 36;
+          sfx('checkpoint');
+          addFloat(cp.x, cp.y - 54, 'ЧЕКПОИНТ!', PAL.cyan);
+          burst(cp.x, cp.y - 38, 12, [PAL.redL, PAL.goldL, PAL.white], 110, 2, 0);
+        }
+      }
+
+      // Goal signpost
+      const sp = lv.signpost;
+      if (sp && !sp.cleared && !p.dead && Math.abs(p.x - sp.x) < 25 && Math.abs(p.y - (sp.y - 26)) < 72) {
+        startGoal(sp);
+      }
+    }
+
+    // Particles, debris, critters, floats (also animate on goal screen)
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const q = particles[i];
+      q.life -= dt;
+      if (q.life <= 0) { particles.splice(i, 1); continue; }
+      q.vy += (q.grav || 0) * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt;
+    }
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const d = debris[i];
+      d.life -= dt;
+      if (d.life <= 0) { debris.splice(i, 1); continue; }
+      d.vy += 640 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.rot += d.vr * dt;
+      if (wallAt(lv, d.x, d.y)) { d.vx *= -0.5; d.x += d.vx * dt * 2; }
+    }
+    for (let i = critters.length - 1; i >= 0; i--) {
+      const c = critters[i];
+      c.life -= dt; c.t += dt;
+      if (c.life <= 0) { critters.splice(i, 1); continue; }
+      if (c.wait > 0) {
+        c.wait -= dt;
+        if (c.wait <= 0) { c.wait = 0; c.vy = -125; }
+      } else {
+        const prevY = c.y;
+        c.vy += GRAV * 0.85 * dt;
+        c.x += c.vx * dt; c.y += c.vy * dt;
+        if (c.vy > 0) {
+          const g = scanFloor(lv, c.x, prevY + 4, c.y + 7, prevY + 6, true);
+          if (g && c.y + 6 >= g.y && prevY + 6 <= g.y + 7) {
+            c.y = g.y - 6; c.vy = 0; c.wait = 0.28;
+          }
+        }
+      }
+      if (c.y > lv.h) critters.splice(i, 1);
+    }
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.life -= dt; f.y -= 32 * dt;
+      if (f.life <= 0) floats.splice(i, 1);
+    }
+
+    // Camera follow with vertical deadzone
+    if (p && level) {
+      const lookX = p.x - 126 + clamp(p.vx * 0.22, -34, 52) + p.facing * 8;
+      camX = lerp(camX, clamp(lookX, 0, lv.w - W), Math.min(1, dt * 8));
+      if (p.x - camX < 40) camX = p.x - 40;
+      if (p.x - camX > W - 40) camX = p.x - (W - 40);
+      camX = clamp(camX, 0, lv.w - W);
+
+      const sy = p.y - camY;
+      if (sy < 92) camY += (sy - 92) * Math.min(1, dt * 10);
+      else if (sy > 152) camY += (sy - 152) * Math.min(1, dt * 8);
+      if (p.duck) camY += 38 * dt;
+      camY = clamp(camY, 0, lv.h - H);
+    }
+    shake = Math.max(0, shake - dt * 20);
+    flash = Math.max(0, flash - dt * 2.5);
+  }
+
+  function startGoal(sp) {
+    sp.cleared = true; sp.spinT = 0;
+    goalTimer = 0;
+    goalBonuses = { shown: false, timeSec: levelTime, timeBonus: 0, ringBonus: 0 };
+    player.vx = 0; player.vy = 0;
+    player.inLoop = null; player.rolling = false; player.spindash = false;
+    player.grounded = true; player.duck = false; player.jumping = false; player.hr = 14;
+    player.poseOverride = 'victory';
+    player.x = sp.x - 28;
+    player.y = (groundSurfaceAt(level, player.x, sp.y - 50) || sp.y) - 14;
+    stopMusic();
+    sfx('clear');
+    mode = 'goal';
+    flash = 0.2;
+    document.getElementById('touch').classList.remove('visible');
+  }
+
+  function updateGoal(dt) {
+    const sp = level.signpost;
+    goalTimer += dt;
+    if (sp) {
+      if (goalTimer < 1.4) sp.spinT += dt;
+      if (goalTimer > 1.3 && Math.random() < dt * 18) {
+        burst(sp.x + (Math.random() - 0.5) * 40, sp.y - 40, 4, [PAL.goldL, PAL.cyan, PAL.pink, PAL.white], 100, 2, 160);
+      }
+    }
+    updateWorld(dt);
+
+    if (goalTimer > 2.35 && !goalBonuses.shown) {
+      goalBonuses.shown = true;
+      const t = levelTime;
+      const tb = t < 35 ? 10000 : t < 50 ? 5000 : t < 75 ? 2000 : t < 110 ? 1000 : 0;
+      const rb = rings * 100;
+      goalBonuses.timeBonus = tb; goalBonuses.ringBonus = rb;
+      score += tb + rb;
+      saveBest();
+
+      const mins = Math.floor(t / 60), secs = (t % 60).toFixed(2).padStart(5, '0');
+      document.getElementById('goalTag').textContent = zoneIndex < 2 ? 'ЗОНА ПРОЙДЕНА!' : 'ВСЕ 3 ЗОНЫ ПРОЙДЕНЫ!';
+      document.getElementById('goalTitle').textContent = zoneIndex < 2 ? ZONE_THEMES[zoneIndex].name : 'ПОБЕДА!';
+      document.getElementById('goalStats').innerHTML =
+        'Время: <b>' + mins + ':' + secs + '</b> &nbsp; Бонус: <b>' + tb + '</b><br>' +
+        'Кольца: <b>' + rings + '</b> &nbsp; Бонус: <b>' + rb + '</b><br>' +
+        'Счёт: <b>' + score + '</b><br>Рекорд: <b>' + bestScore + '</b>' +
+        (zoneIndex === 2 ? '<br><span style="color:#7cf0ff">Ты настоящий мастер скорости!</span>' : '');
+      document.getElementById('nextBtn').textContent = zoneIndex < 2 ? 'СЛЕДУЮЩАЯ ЗОНА' : 'ИГРАТЬ ЕЩЁ РАЗ';
+      document.getElementById('goalOv').classList.remove('hidden');
+    }
+  }
+
+  function nextZone() {
+    if (!goalBonuses || !goalBonuses.shown) return;
+    sfx('click');
+    if (zoneIndex < 2) loadZone(zoneIndex + 1, true);
+    else restartAll();
+  }
+
+  function respawnAtCheckpoint(manual) {
+    if (mode !== 'playing') return;
+    if (manual) {
+      score = lastZoneScore;
+      loadZone(zoneIndex, true);
+    }
+  }
+
+  function updateGame(dt) {
+    clock += dt;
+    if (mode === 'playing') {
+      if (cardTimer > 0) cardTimer = Math.max(0, cardTimer - dt);
+      levelTime += dt;
+      updateWorld(dt);
+      updatePlayer(dt);
+      // Rings cleanup (remove taken non-base rings a few times per second)
+      if (Math.floor(clock * 4) !== Math.floor((clock - dt) * 4)) {
+        level.rings = level.rings.filter(r => !r.taken || r.base);
+      }
+      input.jumpPressed = false;
+      input.jumpReleased = false;
+    } else if (mode === 'goal') {
+      updateGoal(dt);
+      input.jumpPressed = false;
+      input.jumpReleased = false;
+    } else if (mode === 'menu') {
+      input.jumpPressed = false;
+      input.jumpReleased = false;
+    }
+  }
+
+  // =============================================================
+  // Renderer (320x224 authentic 16-bit pixel output)
+  // =============================================================
+  const SHIELD_SPR = [0, 1, 2, 3].map(f => bake(52, 52, (g) => {
+    const cx = 26, cy = 26;
+    for (let y = 0; y < 52; y++) {
+      for (let x = 0; x < 52; x++) {
+        const dx = x - cx, dy = y - cy;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d >= 20.5 && d <= 25) {
+          const a = Math.atan2(dy, dx);
+          const band = Math.floor((a + Math.PI) / TAU * 16 + f);
+          let col = (d > 23.6) ? '#28b8f8' : '#98f0ff';
+          if (band % 4 === 0 && d > 22) col = PAL.white;
+          g.fillStyle = col;
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+  }));
+  const LIFE_ICON = bake(18, 18, (g) => {
+    pCircle(g, 9, 10, 7, PAL.ink);
+    pCircle(g, 9, 10, 6, PAL.blue);
+    pPoly(g, [[4, 6], [0, 3], [2, 10]], PAL.blueD);
+    pEllipse(g, 11, 12, 3.5, 2.6, PAL.skin);
+    pRect(g, 10, 7, 2, 4, PAL.ink);
+    pCircle(g, 14, 10, 1.2, PAL.ink);
+  });
+
+  function drawTiledStrip(img, offX, y) {
+    const w = img.width;
+    let x = -(((offX % w) + w) % w);
+    ctx.drawImage(img, Math.round(x), Math.round(y));
+    ctx.drawImage(img, Math.round(x + w), Math.round(y));
+  }
+
+  function drawBackground() {
+    const z = zoneIndex;
+    const camY0 = 314;
+    const dcy = camY - camY0;
+    ctx.drawImage(SKY_SPR[z], 0, 0);
+    const bg = BG_STRIPS[z];
+    if (z === 0) {
+      drawTiledStrip(CLOUD_SPR, camX * 0.08 - clock * 6, 8 - Math.round(dcy * 0.1));
+      drawTiledStrip(bg.far, camX * 0.14, -102 - Math.round(dcy * 0.18));
+      drawTiledStrip(bg.mid, camX * 0.3, -40 - Math.round(dcy * 0.28));
+    } else if (z === 1) {
+      drawTiledStrip(bg.far, camX * 0.12, -154 - Math.round(dcy * 0.18));
+      drawTiledStrip(bg.mid, camX * 0.28, -134 - Math.round(dcy * 0.28));
+    } else {
+      drawTiledStrip(bg.far, camX * 0.12, -159 - Math.round(dcy * 0.18));
+      const midY = -139 - Math.round(dcy * 0.28);
+      drawTiledStrip(bg.mid, camX * 0.26, midY);
+      // Rotating factory gears mounted on the back wall
+      for (let i = 0; i < 8; i++) {
+        const bx = (((i * 137 + 20 - camX * 0.26) % 1100) + 1100) % 1100 - 60;
+        if (bx < -60 || bx > W + 60) continue;
+        const gy = midY + 274 + (i % 2) * 26;
+        const spd = (i % 2 ? 1 : -1) * (i % 3 === 0 ? 7 : 12);
+        const f = ((Math.floor(clock * spd + i * 3) % 12) + 12) % 12;
+        const img = GEAR_FRAMES[f];
+        ctx.drawImage(img, Math.round(bx - img.width / 2), Math.round(gy - img.height / 2));
+      }
+    }
+  }
+
+  function drawWaterAndLavaBack() {
+    const z = zoneIndex, lv = level;
+    if (z === 0) {
+      // Deep canyon water plane visible inside pits and under bridge
+      const wy = Math.round(520 - camY);
+      if (wy < H) {
+        ctx.fillStyle = '#1868c8'; ctx.fillRect(0, wy, W, H - wy);
+        ctx.fillStyle = '#38a8f8'; ctx.fillRect(0, wy, W, 2);
+        ctx.fillStyle = '#88dcff';
+        for (let x = -((Math.round(clock * 30) % 24)); x < W; x += 24) {
+          ctx.fillRect(x, wy + 5, 12, 1);
+          ctx.fillRect(x + 9, wy + 11, 10, 1);
+        }
+      }
+    }
+  }
+
+  function drawTiles() {
+    const lv = level, ts = TILESETS[zoneIndex];
+    const c0 = Math.max(0, Math.floor(camX / TS) - 1);
+    const c1 = Math.min(lv.cols - 1, Math.ceil((camX + W) / TS) + 1);
+    const r0 = Math.max(0, Math.floor(camY / TS) - 1);
+    const r1 = Math.min(lv.rows - 1, Math.ceil((camY + H) / TS) + 1);
+    for (let c = c0; c <= c1; c++) {
+      const dx = c * TS - Math.round(camX);
+      for (let r = r0; r <= r1; r++) {
+        const code = lv.tiles[r * lv.cols + c];
+        if (!code) continue;
+        const dy = r * TS - Math.round(camY);
+        if (code === 1) {
+          const above = tget(lv, c, r - 1);
+          const img = isSolidCode(above) ? ts.body[(c * 7 + r * 13) & 3] : ts.top[(c * 3 + r * 5) & 3];
+          ctx.drawImage(img, dx, dy);
+        } else if (isSlopeCode(code)) {
+          ctx.drawImage(ts.slopes[code], dx, dy);
+        } else if (code === 8) {
+          ctx.drawImage(ts.plat, dx, dy);
+        } else if (code === 9) {
+          // Trestle posts below bridge ends / middle
+          if (tget(lv, c - 1, r) !== 9 || tget(lv, c + 1, r) !== 9 || c % 4 === 0) {
+            pRect(ctx, dx + 6, dy + 8, 4, Math.min(H - dy, 120), '#4c2c14');
+            pRect(ctx, dx + 6, dy + 8, 1, Math.min(H - dy, 120), '#8c5828');
+          }
+          ctx.drawImage(ts.bridge, dx, dy);
+        }
+      }
+    }
+    // Spikes
+    for (const h of lv.hazards) {
+      if (h.x + h.w < camX - 16 || h.x > camX + W + 16) continue;
+      for (let sx = h.x; sx < h.x + h.w - 1; sx += 16) {
+        ctx.drawImage(ts.spike, Math.round(sx - camX), Math.round(h.y - 3 - camY));
+      }
+    }
+    // Lava pools
+    for (const l of lv.lavas) {
+      if (l.x1 < camX - 16 || l.x0 > camX + W + 16) continue;
+      const lx = Math.round(Math.max(l.x0, camX - 8) - camX);
+      const rx = Math.round(Math.min(l.x1, camX + W + 8) - camX);
+      const ly = Math.round(l.y - camY);
+      const bottom = H + 8;
+      if (ly >= H) continue;
+      ctx.fillStyle = '#a81808'; ctx.fillRect(lx, ly, rx - lx, bottom - ly);
+      ctx.fillStyle = '#f04810'; ctx.fillRect(lx, ly, rx - lx, 10);
+      // Wavy bright crust
+      ctx.fillStyle = '#ffd838';
+      for (let x = lx; x < rx; x += 4) {
+        const wv = Math.round(Math.sin((x + camX) * 0.18 + clock * 5) * 1.6);
+        ctx.fillRect(x, ly + wv, 4, 2);
+      }
+      ctx.fillStyle = '#fff8a0';
+      for (let x = lx; x < rx; x += 16) {
+        const ph = ((clock * 0.8 + x * 0.13) % 1);
+        ctx.fillRect(x + Math.round(ph * 6), ly + 4 + Math.round(Math.sin(ph * 6) * 2), 3, 2);
+      }
+      ctx.fillStyle = '#781008'; ctx.fillRect(lx, ly + 12, rx - lx, bottom - (ly + 12));
+      ctx.fillStyle = '#c82810';
+      for (let x = lx; x < rx; x += 20) {
+        const yy = ly + 14 + ((Math.floor(x * 3 + clock * 18)) % 26);
+        ctx.fillRect(x, yy, 6, 2);
+      }
+    }
+  }
+
+  function drawProps() {
+    const minX = camX - 96, maxX = camX + W + 96;
+    const f = Math.floor(clock * 3) % 4;
+    for (const p of level.props) {
+      if (p.x < minX || p.x > maxX) continue;
+      const dx = Math.round(p.x - camX), dy = Math.round(p.y - camY);
+      if (p.type === 'palm') ctx.drawImage(PROP_SPR.palm[p.v & 1], dx - 40, dy - 108);
+      else if (p.type === 'flower') ctx.drawImage(PROP_SPR.flower[(f + (p.x & 3)) % 4], dx - 12, dy - 40);
+      else if (p.type === 'totem') ctx.drawImage(PROP_SPR.totem, dx - 14, dy - 58);
+      else if (p.type === 'bush') ctx.drawImage(PROP_SPR.bush, dx - 16, dy - 19);
+      else if (p.type === 'neon') ctx.drawImage(PROP_SPR.neon[p.v & 1], dx - 20, dy - 54);
+    }
+  }
+
+  function drawMovers() {
+    for (const m of level.movers) {
+      if (m.x + m.w < camX - 16 || m.x - m.w > camX + W + 16) continue;
+      const x = Math.round(m.x - m.w / 2 - camX), y = Math.round(m.y - camY);
+      const w = m.w;
+      pRect(ctx, x - 1, y - 1, w + 2, 11, PAL.ink);
+      pRect(ctx, x, y, w, 8, '#586888');
+      pRect(ctx, x, y, w, 2, '#b4c8e8');
+      pRect(ctx, x, y + 7, w, 1, '#303848');
+      const blink = Math.floor(clock * 6) % 2 === 0;
+      pRect(ctx, x + 3, y + 4, 3, 2, blink ? PAL.goldL : PAL.cyan);
+      pRect(ctx, x + w - 6, y + 4, 3, 2, blink ? PAL.cyan : PAL.goldL);
+    }
+  }
+
+  function drawObjects() {
+    const lv = level, camR = Math.round(camX), camRY = Math.round(camY);
+
+    // Dash pads
+    const df = Math.floor(clock * 16) % 3;
+    for (const d of lv.dashPads) {
+      if (d.x < camX - 40 || d.x > camX + W + 40) continue;
+      ctx.drawImage((d.dir > 0 ? DASH_SPR : DASH_SPR_L)[df], Math.round(d.x - 16 - camR), Math.round(d.y - 12 - camRY));
+    }
+
+    // Loops (full back ring drawn before player; front crossover arc drawn after)
+    for (const lp of lv.loops) {
+      if (lp.x + lp.spr.half < camX - 8 || lp.x - lp.spr.half > camX + W + 8) continue;
+      ctx.drawImage(lp.spr.full, Math.round(lp.x - lp.spr.half - camR), Math.round(lp.y - lp.spr.half - camRY));
+    }
+
+    // Springs
+    for (const s of lv.springs) {
+      if (s.x < camX - 32 || s.x > camX + W + 32) continue;
+      const sp = SPRING_SPR[s.kind];
+      const img = Array.isArray(sp) ? sp[s.anim > 0 ? 1 : 0] : sp;
+      const lift = s.anim > 0 ? Math.round(s.anim * 14) : 0;
+      ctx.drawImage(img, Math.round(s.x - 16 - camR), Math.round(s.y - 16 - lift - camRY));
+    }
+
+    // Bumpers
+    for (const b of lv.bumpers) {
+      if (b.x < camX - 32 || b.x > camX + W + 32) continue;
+      ctx.drawImage(BUMPER_SPR[b.flash > 0 ? 1 : 0], Math.round(b.x - 14 - camR), Math.round(b.y - 14 - camRY));
+    }
+
+    // Monitors
+    for (const m of lv.monitors) {
+      if (m.broken || m.x < camX - 24 || m.x > camX + W + 24) continue;
+      ctx.drawImage(MON_SPR[m.type] || MON_SPR.ring, Math.round(m.x - 12 - camR), Math.round(m.y - 12 - camRY));
+    }
+
+    // Checkpoints
+    for (const cp of lv.checkpoints) {
+      if (cp.x < camX - 24 || cp.x > camX + W + 24) continue;
+      ctx.drawImage(CP_SPR[cp.on ? 1 : 0], Math.round(cp.x - 10 - camR), Math.round(cp.y - 46 - camRY));
+    }
+
+    // Signpost
+    const sp = lv.signpost;
+    if (sp) {
+      let img = SIGN_FRONT[0];
+      if (sp.cleared && goalTimer < 1.35) {
+        const k = Math.floor(sp.spinT * 26) % 12;
+        img = k < 6 ? SIGN_BACK[k] : SIGN_FRONT[k - 6];
+      } else if (!sp.cleared) {
+        img = SIGN_BACK[0];
+      }
+      ctx.drawImage(img, Math.round(sp.x - 20 - camR), Math.round(sp.y - 62 - camRY));
+    }
+
+    // Rings
+    for (const r of lv.rings) {
+      if (r.taken || r.x < camX - 16 || r.x > camX + W + 16) continue;
+      if (r.sc) {
+        if (r.age > 3.0 && Math.floor(r.age * 16) % 2 === 0) continue;
+      }
+      const frame = r.sc ? (Math.floor(r.age * 22) % 4) : (Math.floor(clock * 11 + r.x * 0.045) % 4);
+      ctx.drawImage(RING_SPR[frame], Math.round(r.x - 8 - camR), Math.round(r.y - 8 - camRY));
+    }
+
+    // Enemies
+    for (const e of lv.enemies) {
+      if (!e.alive || e.x < camX - 32 || e.x > camX + W + 32) continue;
+      const ef = Math.floor(e.t * (e.type === 'buzz' ? 24 : 10)) % 2;
+      const key = e.dir < 0 ? (e.type + 'L') : e.type;
+      const img = (EN_SPR[key] || EN_SPR[e.type])[ef];
+      const dy = e.type === 'buzz' ? Math.round(e.y - 14 - camRY) : Math.round(e.y + 13 - img.height - camRY);
+      ctx.drawImage(img, Math.round(e.x - 16 - camR), dy);
+    }
+
+    // Projectiles
+    for (const pr of lv.projectiles) {
+      if (pr.x < camX - 16 || pr.x > camX + W + 16) continue;
+      const px = Math.round(pr.x - camR), py = Math.round(pr.y - camRY);
+      pCircle(ctx, px, py, 4.5, PAL.ink);
+      pCircle(ctx, px, py, 3.2, PAL.orange);
+      pCircle(ctx, px - 1, py - 1, 1.5, PAL.goldL);
+    }
+  }
+
+  function drawLoopFronts() {
+    for (const lp of level.loops) {
+      if (lp.x + lp.spr.half < camX - 8 || lp.x - lp.spr.half > camX + W + 8) continue;
+      ctx.drawImage(lp.spr.front, Math.round(lp.x - lp.spr.half - camX), Math.round(lp.y - lp.spr.half - camY));
+    }
+  }
+
+  const STAR_SPR = bake(9, 9, (g) => {
+    pPoly(g, [[4, 0], [6, 3], [8, 4], [6, 6], [4, 8], [2, 6], [0, 4], [2, 3]], PAL.goldL);
+    pPoly(g, [[4, 2], [5, 4], [4, 6], [3, 4]], PAL.white);
+  });
+
+  function drawSpindashDust(px, py, facing) {
+    for (let i = 0; i < 10; i++) {
+      const a = clock * 22 + i * TAU / 10;
+      const r = 11 + Math.sin(clock * 31 + i) * 3;
+      const dx = Math.round(px + Math.cos(a) * r * 1.25 - facing * 3);
+      const dy = Math.round(py + 4 + Math.sin(a) * r * 0.65);
+      ctx.fillStyle = i % 3 === 0 ? '#ffffff' : (i % 2 ? '#c8d0e0' : '#8e98b4');
+      ctx.fillRect(dx - 1, dy - 1, 3, 3);
+    }
+  }
+
+  function drawPlayer() {
+    const p = player;
+    if (!p) return;
+    const px = Math.round(p.x - camX), py = Math.round(p.y - camY);
+    const dir = p.facing === -1 ? -1 : 1;
+
+    if (p.dead) {
+      const img = dir === 1 ? SPR.dead[0] : SPR.deadL[0];
+      ctx.drawImage(img, px - 18, py - 18);
+      return;
+    }
+    if (p.invuln > 0 && !p.poseOverride && Math.floor(clock * 28) % 2 === 0) return;
+
+    // Spin-dash dust ring behind hedgehog
+    if (p.spindash) drawSpindashDust(px, py, dir);
+
+    if (p.rolling || p.jumping || p.spindash || p.inLoop) {
+      let bf;
+      if (p.spindash) bf = Math.floor(clock * 42) % 8;
+      else if (p.inLoop) bf = Math.floor(clock * 30) % 8;
+      else bf = Math.floor(p.animT * 0.55) % 8;
+      ctx.drawImage(SPR.ball[bf], px - 18, py - 18);
+    } else {
+      let img;
+      let feetLocal = 32;
+      const useRot = p.grounded && Math.abs(p.angle) > 0.12;
+      const stepA = TAU / 16;
+      const kR = ((Math.round(p.angle / stepA) % 16) + 16) % 16;
+      const kL = ((Math.round(-p.angle / stepA) % 16) + 16) % 16;
+
+      if (p.poseOverride === 'victory') img = dir === 1 ? SPR.victory[0] : SPR.victoryL[0];
+      else if (p.hurtTimer > 0) img = dir === 1 ? SPR.hurt[0] : SPR.hurtL[0];
+      else if (p.springTimer > 0) img = dir === 1 ? SPR.spring[0] : SPR.springL[0];
+      else if (p.duck) { img = dir === 1 ? SPR.duck[0] : SPR.duckL[0]; feetLocal = 31; }
+      else {
+        const spd = Math.abs(p.vx);
+        const dirIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        const isSkid = p.grounded && dirIn !== 0 && spd > 120 && Math.sign(p.vx) !== dirIn;
+        if (isSkid) {
+          img = dir === 1 ? SPR.skidL[0] : SPR.skid[0];
+          feetLocal = 31;
+        } else if (p.grounded && (spd > 238 || (p.speedTimer > 0 && spd > 140)) && !useRot) {
+          const f = Math.floor(p.animT) % 4;
+          img = dir === 1 ? SPR.dash[f] : SPR.dashL[f];
+        } else if (p.grounded && spd > 6) {
+          const f = Math.floor(p.animT) % 6;
+          if (useRot) img = dir === 1 ? RUN_ROT_R[f][kR] : RUN_ROT_L[f][kL];
+          else img = dir === 1 ? SPR.run[f] : SPR.runL[f];
+        } else {
+          if (useRot) img = dir === 1 ? IDLE_ROT_R[kR] : IDLE_ROT_L[kL];
+          else { const f = Math.floor(clock * 2.2) % 2; img = dir === 1 ? SPR.idle[f] : SPR.idleL[f]; }
+        }
+      }
+      const drawX = (img.width === 36) ? (px - 18) : Math.round(px - img.width / 2);
+      const drawY = (img.width === 36) ? Math.round(py + p.hr - feetLocal) : Math.round(py - img.height / 2 + (p.hr - 14));
+      ctx.drawImage(img, drawX, drawY);
+    }
+
+    // Shield bubble
+    if (p.shield) {
+      const sf = Math.floor(clock * 12) % 4;
+      ctx.drawImage(SHIELD_SPR[sf], px - 26, py - 26);
+    }
+    // Invincibility orbiting stars
+    if (p.invincTimer > 0 && (p.invincTimer > 3 || Math.floor(clock * 16) % 2 === 0)) {
+      for (let i = 0; i < 4; i++) {
+        const a = clock * 10 + i * TAU / 4;
+        const sx = Math.round(px + Math.cos(a) * 25) - 4;
+        const sy = Math.round(py - 2 + Math.sin(a) * 13) - 4;
+        ctx.drawImage(STAR_SPR, sx, sy);
+      }
+    }
+  }
+
+  function drawEffects() {
+    for (const c of critters) {
+      if (c.x < camX - 16 || c.x > camX + W + 16) continue;
+      const img = CRIT_SPR[c.kind][c.wait <= 0 ? 1 : 0];
+      const dx = Math.round(c.x - camX) - 8, dy = Math.round(c.y - camY) - 8;
+      if (c.vx < 0) {
+        ctx.save(); ctx.translate(dx + 8, dy); ctx.scale(-1, 1);
+        ctx.drawImage(img, -8, 0); ctx.restore();
+      } else ctx.drawImage(img, dx, dy);
+    }
+    for (const d of debris) {
+      if (d.x < camX - 16 || d.x > camX + W + 16) continue;
+      const s = (Math.floor(d.rot * 2.5) & 1) ? 5 : 3;
+      const dx = Math.round(d.x - camX - s / 2), dy = Math.round(d.y - camY - s / 2);
+      pRect(ctx, dx - 1, dy - 1, s + 2, s + 2, PAL.ink);
+      pRect(ctx, dx, dy, s, s, d.col);
+    }
+    for (const q of particles) {
+      if (q.x < camX - 16 || q.x > camX + W + 16) continue;
+      ctx.fillStyle = q.col;
+      ctx.fillRect(Math.round(q.x - camX), Math.round(q.y - camY), q.size, q.size);
+    }
+    for (const f of floats) {
+      if (f.life < 0.25 && Math.floor(f.life * 24) % 2 === 0) continue;
+      drawText(f.text, Math.round(f.x - camX), Math.round(f.y - camY), f.col, 1, 'center');
+    }
+    if (flash > 0) {
+      ctx.fillStyle = 'rgba(255,255,240,' + Math.min(0.65, flash * 2.2).toFixed(3) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawZoneCard() {
+    if (cardTimer <= 0 || mode !== 'playing') return;
+    const t = ZONE_THEMES[zoneIndex];
+    const e = 3.0 - cardTimer;
+    let off = 0;
+    if (e < 0.38) { const k = 1 - e / 0.38; off = -Math.round(W * k * k); }
+    else if (e > 2.52) { const k = (e - 2.52) / 0.48; off = Math.round(W * k * k); }
+
+    const y0 = 54;
+    // Drop shadow + outer gold frame + blue card body
+    pRect(ctx, off + 9, y0 + 5, W - 14, 66, 'rgba(0,0,0,0.45)');
+    pRect(ctx, off + 6, y0, W - 12, 66, PAL.ink);
+    pRect(ctx, off + 8, y0 + 2, W - 16, 62, PAL.gold);
+    pRect(ctx, off + 10, y0 + 4, W - 20, 58, '#1638a8');
+    // Diagonal checker trim at bottom of card
+    for (let x = 12; x < W - 12; x += 8) {
+      pRect(ctx, off + x, y0 + 52, 4, 4, PAL.goldL);
+      pRect(ctx, off + x + 4, y0 + 56, 4, 2, PAL.goldL);
+    }
+    // Red emblem badge on left
+    pCircle(ctx, off + 38, y0 + 29, 21, PAL.ink);
+    pCircle(ctx, off + 38, y0 + 29, 19, PAL.goldL);
+    pCircle(ctx, off + 38, y0 + 29, 16, '#e82820');
+    ctx.drawImage(RING_SPR[0], off + 30, y0 + 21);
+
+    drawText(t.sub, off + 68, y0 + 9, PAL.cyan, 1, 'left');
+    drawText(t.name, off + 67, y0 + 23, PAL.goldL, 2, 'left');
+    drawText('КАК СОНИК  •  16 BIT', off + 68, y0 + 45, PAL.white, 1, 'left');
+  }
+
+  function drawHUD() {
+    if (mode === 'menu') return;
+    const p = player;
+    drawText('СЧЁТ', 7, 5, PAL.goldL, 1);
+    drawText(String(score).padStart(6, '0'), 48, 5, PAL.white, 1);
+
+    const mins = Math.floor(levelTime / 60), secs = Math.floor(levelTime % 60);
+    drawText('ВРЕМЯ', 7, 19, PAL.goldL, 1);
+    drawText(mins + ':' + String(secs).padStart(2, '0'), 48, 19, PAL.white, 1);
+
+    const ringWarn = rings === 0 && Math.floor(clock * 6) % 2 === 0;
+    drawText('КОЛЬЦА', 7, 33, ringWarn ? PAL.redL : PAL.goldL, 1);
+    drawText(String(rings), 52, 33, ringWarn ? PAL.redL : PAL.white, 1);
+
+    // Lives bottom-left
+    ctx.drawImage(LIFE_ICON, 5, H - 23);
+    drawText('x' + lives, 24, H - 20, PAL.white, 1);
+
+    // Active power-ups top-right (compact bars + labels)
+    let py = 5;
+    if (p && !p.dead) {
+      if (p.shield) { drawText('ЩИТ', W - 7, py, PAL.cyan, 1, 'right'); py += 16; }
+      if (p.speedTimer > 0) {
+        drawText('УСКОР', W - 7, py, PAL.redL, 1, 'right');
+        pRect(ctx, W - 43, py + 12, Math.round(36 * (p.speedTimer / 12)), 3, PAL.redL);
+        py += 20;
+      }
+      if (p.invincTimer > 0) {
+        drawText('ЗВЕЗДА', W - 7, py, PAL.goldL, 1, 'right');
+        pRect(ctx, W - 43, py + 12, Math.round(36 * (p.invincTimer / 14)), 3, PAL.goldL);
+      }
+    }
+    if (muted) drawText('M: ТИХО', W - 7, H - 18, '#ff9090', 1, 'right');
+    drawZoneCard();
+  }
+
+  function render() {
+    ctx.imageSmoothingEnabled = false;
+    const camX0 = camX, camY0 = camY;
+    if (shake > 0.2) {
+      camX += Math.round((Math.random() - 0.5) * shake * 2);
+      camY += Math.round((Math.random() - 0.5) * shake * 1.6);
+    }
+    drawBackground();
+    drawWaterAndLavaBack();
+    drawProps();
+    drawTiles();
+    drawMovers();
+    drawObjects();
+    if (player) drawPlayer();
+    drawLoopFronts();
+    drawEffects();
+    if (mode !== 'menu') drawHUD();
+    camX = camX0; camY = camY0;
+  }
+
+  // =============================================================
+  // Main loop (fixed 60 Hz simulation, decoupled pixel render)
+  // =============================================================
+  const FIXED_DT = 1 / 60;
+  let lastNow = performance.now(), acc = 0;
+  let fps = 60, fpsAcc = 0, fpsFrames = 0;
+  const debugCtl = { manual: false };
+
+  function tick(dt) {
+    updateGame(dt);
+    if (mode === 'menu' && level && player) {
+      camX = clamp(310 + Math.sin(clock * 0.14) * 240, 0, level.w - W);
+      camY = 308 + Math.round(Math.sin(clock * 0.23) * 14);
+      // Foreground Sonic standing on the meadow while the attract camera pans
+      const fx = camX + 66;
+      const c = clamp(Math.floor(fx / TS), 0, level.cols - 1);
+      const gs = level.colSurf ? level.colSurf[c] : null;
+      if (gs !== null && gs !== undefined) {
+        player.x = fx; player.y = gs - 14; player.hr = 14;
+        player.vx = 0; player.vy = 0; player.grounded = true; player.facing = 1;
+      }
+    }
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    let dt = (now - lastNow) / 1000;
+    lastNow = now;
+    if (!(dt > 0)) dt = 0.016;
+    if (dt > 0.1) dt = 0.1;
+    fpsFrames++; fpsAcc += dt;
+    if (fpsAcc >= 0.5) { fps = fpsFrames / fpsAcc; fpsFrames = 0; fpsAcc = 0; }
+    if (!debugCtl.manual) {
+      acc += dt;
+      let n = 0;
+      while (acc >= FIXED_DT && n < 5) { tick(FIXED_DT); acc -= FIXED_DT; n++; }
+      if (n === 5) acc = 0;
+    }
+    render();
+  }
+
+  // =============================================================
+  // UI buttons
+  // =============================================================
+  function onBtn(id, fn) {
+    const el = document.getElementById(id);
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      el.blur();
+      initAudio();
+      fn();
+    });
+  }
+  onBtn('startBtn', () => { sfx('click'); startGame(0); });
+  document.querySelectorAll('.zoneBtn').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      el.blur();
+      initAudio();
+      sfx('click');
+      startGame(Number(el.dataset.z) || 0);
+    });
+  });
+  onBtn('resumeBtn', () => { sfx('click'); setPaused(false); });
+  onBtn('toMenuBtn', () => { sfx('click'); goToMenu(); });
+  onBtn('nextBtn', () => { if (goalBonuses && goalBonuses.shown) nextZone(); });
+  onBtn('retryBtn', () => { sfx('click'); restartAll(); });
+  onBtn('overMenuBtn', () => { sfx('click'); goToMenu(); });
+
+  // Boot into attract-mode menu over live Zone 1 scenery
+  level = buildZone0();
+  for (const e of level.enemies) e.homeX = e.x;
+  player = makePlayer();
+  camX = 310; camY = 308;
+  hideAllOverlays();
+  document.getElementById('menuOv').classList.remove('hidden');
+  document.getElementById('touch').classList.remove('visible');
+  mode = 'menu';
+
+  // Debug / verification hooks
+  window.__kakSonic = {
+    get manual() { return debugCtl.manual; },
+    set manual(v) { debugCtl.manual = !!v; acc = 0; },
+    get mode() { return mode; },
+    get zoneIndex() { return zoneIndex; },
+    get fps() { return fps; },
+    get level() { return level; },
+    get player() { return player; },
+    get score() { return score; },
+    get rings() { return rings; },
+    get lives() { return lives; },
+    get levelTime() { return levelTime; },
+    get cardTimer() { return cardTimer; },
+    get goalBonuses() { return goalBonuses; },
+    startGame, goToMenu, nextZone, setPaused, restartAll,
+    loadZone: (z) => { score = 0; lives = 3; loadZone(z, true); },
+    render,
+    tick: (dt = FIXED_DT) => tick(dt),
+    step(n = 1, renderAtEnd = true) {
+      for (let i = 0; i < n; i++) tick(FIXED_DT);
+      if (renderAtEnd) render();
+    },
+    setKey(code, down) {
+      const first = !keys[code];
+      keys[code] = !!down;
+      if (down && first && ['Space', 'KeyZ', 'KeyJ', 'ArrowUp', 'KeyW'].includes(code)) input.jumpPressed = true;
+      if (!down && ['Space', 'KeyZ', 'KeyJ', 'ArrowUp', 'KeyW'].includes(code)) input.jumpReleased = true;
+    },
+    tapJump() { input.jumpPressed = true; },
+    clearKeys() { for (const k in keys) keys[k] = false; touch.left = touch.right = touch.down = touch.jump = false; },
+    skipCard() { cardTimer = 0; },
+    teleport(x, y) {
+      if (!player) return;
+      player.inLoop = null; player.loopCool = 0; player.groundMover = null;
+      player.x = x;
+      if (y !== undefined && y !== null) player.y = y;
+      else { const sy = groundSurfaceAt(level, x, 0); player.y = (sy !== null ? sy : 480) - player.hr; }
+      player.vx = 0; player.vy = 0; player.grounded = y == null; player.jumping = false;
+      camX = clamp(x - 126, 0, level.w - W);
+      camY = clamp(player.y - 140, 0, level.h - H);
+    },
+    giveRings(n) { giveRingBonus(n); },
+    setLives(n) { lives = n; },
+    hurt() { hurtPlayer(player.x + 10); },
+    groundAt(x) { return groundSurfaceAt(level, x, 0); }
+  };
+
+  requestAnimationFrame((t) => { lastNow = t; requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>
