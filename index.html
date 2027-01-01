@@ -128,13 +128,14 @@
         <b>↓ / S на бегу</b> — кувырок (шар)<br>
         <b>↓ + Space</b> несколько раз, отпусти <b>↓</b> — спин-дэш!<br>
         <b>Тейлз:</b> держи <b>Space</b> в воздухе — полёт &nbsp; <b>Наклс:</b> <b>Space + →/←</b> в воздухе — планирование, у стены — лазание<br>
-        <b>P / Esc</b> — пауза &nbsp; <b>M</b> — звук &nbsp; <b>R</b> — заново зону
+        <b>Металл Соник:</b> <b>Space</b> в воздухе — реактивный рывок &nbsp; <b>P / Esc</b> — пауза &nbsp; <b>M</b> — звук &nbsp; <b>R</b> — заново зону
       </div>
-      <div class="statline">Выбери героя (<b>← →</b> или <b>1 2 3</b>):</div>
+      <div class="statline">Выбери героя (<b>← →</b> или <b>1 2 3 4</b>):</div>
       <div class="charpick" id="charpick">
         <button class="charBtn selected" data-char="sonic"><b>СОНИК</b><span>скорость · спин-дэш</span></button>
         <button class="charBtn" data-char="tails"><b>ТЕЙЛЗ</b><span>полёт на хвостах</span></button>
         <button class="charBtn" data-char="knuckles"><b>НАКЛС</b><span>планирование · лазание</span></button>
+        <button class="charBtn" data-char="metal"><b>МЕТАЛЛ</b><span>реактивный рывок</span></button>
       </div>
       <div class="statline">Разгоняйся и прокручивай петли, собирай кольца, разбивай мониторы!<br>Без колец удар отнимает жизнь. Всего 3 зоны.</div>
       <button class="btn" id="startBtn">НАЧАТЬ ИГРУ</button>
@@ -480,7 +481,7 @@
     if (e.code) return e.code;
     const k = e.key || '';
     if (k === ' ') return 'Space';
-    if (/^[123]$/.test(k)) return 'Digit' + k;
+    if (/^[1234]$/.test(k)) return 'Digit' + k;
     if (/^Arrow(Left|Right|Up|Down)$/.test(k)) return k;
     if (k === 'Enter' || k === 'Escape' || k === 'Tab') return k;
     if (/^[a-zA-Z]$/.test(k)) return 'Key' + k.toUpperCase();
@@ -503,6 +504,7 @@
       if (c === 'Digit1') { selectChar('sonic'); return; }
       if (c === 'Digit2') { selectChar('tails'); return; }
       if (c === 'Digit3') { selectChar('knuckles'); return; }
+      if (c === 'Digit4') { selectChar('metal'); return; }
       if (c === 'Enter' || c === 'Space') startGame(0);
       return;
     }
@@ -1085,6 +1087,104 @@
     }
   }
 
+  function mShoe(g, x, y) {
+    x = Math.round(x); y = Math.round(y);
+    pEllipse(g, x, y - 3, 6, 3.4, PAL.ink);
+    pEllipse(g, x, y - 3, 5, 2.6, '#b01018');
+    pRect(g, x - 4, y - 5, 7, 1, PAL.redL);
+    pRect(g, x - 1, y - 5, 2, 4, PAL.white);
+    pRect(g, x - 5, y - 1, 10, 1, PAL.greyL);
+  }
+  function mGlove(g, x, y) {
+    x = Math.round(x); y = Math.round(y);
+    pCircle(g, x, y, 4.3, PAL.ink);
+    pCircle(g, x, y - 0.5, 3.5, PAL.greyL);
+    pRect(g, x - 3, y + 2, 6, 1, PAL.white);
+    pRect(g, x + 1, y - 2, 1, 3, PAL.greyS);
+  }
+
+  function drawMetal(g, pose, f) {
+    const P = hedgePose(pose, f);
+    const { hipX, hipY, headX, headY, torsoX, torsoY, footA, footB, handA, handB, quillSweep } = P;
+    const M = { d: '#183078', m: '#3058c8', l: '#78a8ff', s: '#c8d8f0', e: '#ff3028', y: '#ffd040' };
+
+    if (pose === 'dash') {
+      for (let i = 0; i < 18; i++) {
+        const t = i / 18 * TAU + f * 1.4;
+        const lx = 18 + Math.cos(t) * 11;
+        const ly = 28 + Math.sin(t * 2) * 4;
+        pEllipse(g, lx, ly, 3.6, 2.6, (i + f) % 2 ? PAL.red : '#b01018');
+        if (i % 3 === 0) pRect(g, lx - 2, ly - 1, 3, 1, PAL.white);
+      }
+    } else {
+      drawLimb(g, hipX - 1, hipY, footA[0], footA[1] - 3, '#204090', 2);
+      drawLimb(g, hipX + 1, hipY, footB[0], footB[1] - 3, M.m, 2);
+    }
+    drawLimb(g, torsoX - 1, torsoY - 1, handA[0], handA[1], '#284898', 2);
+
+    // Sharp metallic quills
+    const qx = headX - 5, qy = headY, qs = quillSweep;
+    const quills = [
+      [[qx + 2, qy - 8], [qx - 15 - qs, qy - 10 + qs * 0.5], [qx - 4 - qs * 0.4, qy - 2]],
+      [[qx, qy - 3], [qx - 18 - qs, qy - 2 + qs * 0.4], [qx - 4 - qs * 0.3, qy + 4]],
+      [[qx, qy + 2], [qx - 16 - qs, qy + 6 + qs * 0.3], [qx - 3 - qs * 0.3, qy + 9]]
+    ];
+    for (const q of quills) {
+      pPoly(g, q, PAL.ink);
+      pPoly(g, q.map(([x, y]) => [x + 1, y]), M.d);
+      pPoly(g, [[q[0][0], q[0][1] + 1], [q[1][0] + 2, q[1][1] + 1], [q[2][0], q[2][1]]], M.m);
+    }
+
+    // Engine exhaust on back
+    const ex = qx - 13 - qs * 0.5, ey = qy + 1;
+    pRect(g, ex - 2, ey - 2, 5, 5, PAL.ink);
+    pRect(g, ex - 1, ey - 1, 3, 3, PAL.greyD);
+    const flame = (pose === 'dash' || pose === 'spring') ? 4 : (1 + (f % 2));
+    pRect(g, ex - 2 - flame, ey, flame + 1, 2, M.y);
+    pRect(g, ex - 1 - Math.max(0, flame - 1), ey, Math.max(1, flame - 1), 1, '#fff0a0');
+
+    // Metallic torso with circular vent
+    pEllipse(g, torsoX, torsoY, 7, 7, PAL.ink);
+    pEllipse(g, torsoX, torsoY, 6, 6, M.m);
+    pEllipse(g, torsoX - 2, torsoY - 2, 3, 2.5, M.l);
+    pCircle(g, torsoX + 1, torsoY + 1, 3.4, PAL.ink);
+    pCircle(g, torsoX + 1, torsoY + 1, 2.6, M.y);
+    pCircle(g, torsoX + 1, torsoY + 1, 1.4, '#ffe890');
+
+    // Head (metallic)
+    pCircle(g, headX, headY, 8.5, PAL.ink);
+    pCircle(g, headX, headY, 7.6, M.m);
+    pEllipse(g, headX - 1, headY - 4, 4, 2, M.l);
+
+    // Pointed ear fins
+    pPoly(g, [[headX - 1, headY - 7], [headX + 2, headY - 13], [headX + 5, headY - 7]], PAL.ink);
+    pPoly(g, [[headX, headY - 7], [headX + 2, headY - 11], [headX + 4, headY - 7]], M.d);
+
+    // Face plate / muzzle
+    pEllipse(g, headX + 4, headY + 3, 6, 4.5, PAL.ink);
+    pEllipse(g, headX + 4, headY + 3, 5.2, 3.8, M.s);
+    pRect(g, headX + 3, headY + 4, 4, 1, '#a8b8d8');
+    pCircle(g, headX + 9, headY + 1, 1.8, PAL.ink);
+
+    // Red visor eyes
+    if (pose === 'dead') {
+      pLine(g, headX + 3, headY - 2, headX + 8, headY - 2, M.e);
+      pLine(g, headX + 4, headY - 3, headX + 4, headY - 1, M.e);
+    } else {
+      pRect(g, headX + 2, headY - 3, 7, 3, PAL.ink);
+      pRect(g, headX + 3, headY - 2, 5, 1, M.e);
+      pRect(g, headX + 6, headY - 2, 1, 1, '#ffb0a8');
+    }
+
+    if (pose !== 'dash') drawLimb(g, torsoX + 2, torsoY - 1, handB[0], handB[1], M.m, 2);
+    mGlove(g, handA[0], handA[1]);
+    mGlove(g, handB[0], handB[1]);
+    if (pose !== 'dash') {
+      mShoe(g, footA[0], footA[1]);
+      mShoe(g, footB[0], footB[1]);
+    }
+  }
+
   function drawBallOf(g, f, kind) {
     const cx = 18, cy = 18;
     if (kind === 'sonic') {
@@ -1099,6 +1199,19 @@
       pCircle(g, cx + Math.cos(a + 3.5) * 7, cy + Math.sin(a + 3.5) * 7, 2, PAL.white);
       pRect(g, cx + Math.cos(a + 1.2) * 7 - 1, cy + Math.sin(a + 1.2) * 7 - 1, 3, 3, PAL.red);
       pRect(g, cx - 6, cy - 7, 3, 2, PAL.blueS);
+      return;
+    }
+    if (kind === 'metal') {
+      pCircle(g, cx, cy, 11.5, PAL.ink);
+      pCircle(g, cx, cy, 10.5, '#183078');
+      pCircle(g, cx, cy, 9.6, '#3058c8');
+      const a = f * TAU / 8;
+      pRect(g, cx + Math.cos(a) * 3 - 3, cy + Math.sin(a) * 3 - 1, 6, 2, '#ff3028'); // red visor
+      pCircle(g, cx + Math.cos(a + Math.PI) * 4, cy + Math.sin(a + Math.PI) * 4, 2.2, '#ffd040'); // engine
+      const s1 = a + 2.2, s2 = a + 4.1;
+      pLine(g, cx + Math.cos(s1) * 2, cy + Math.sin(s1) * 2, cx + Math.cos(s1) * 9, cy + Math.sin(s1) * 9, '#183078');
+      pLine(g, cx + Math.cos(s2) * 3, cy + Math.sin(s2) * 3, cx + Math.cos(s2) * 9, cy + Math.sin(s2) * 9, '#78a8ff');
+      pRect(g, cx - 5, cy - 7, 3, 2, '#c8d8f0');
       return;
     }
     const body = kind === 'tails' ? PAL.orange : PAL.red;
@@ -1161,6 +1274,9 @@
     knuckles: makeCharSet(drawKnuckles, (g, f) => drawBallOf(g, f, 'knuckles'), {
       glide: [0, 1].map(f => bake(36, 36, g => drawKnuckles(g, 'glide', f))),
       climb: [0, 1].map(f => bake(36, 36, g => drawKnuckles(g, 'climb', f)))
+    }),
+    metal: makeCharSet(drawMetal, (g, f) => drawBallOf(g, f, 'metal'), {
+      // jetdash uses dash frames; no extra poses needed
     })
   };
 
@@ -2746,9 +2862,10 @@
   const CHAR_CFG = {
     sonic:    { name: 'СОНИК',  runMax: 222, jumpV: -362, acc: 1160 },
     tails:    { name: 'ТЕЙЛЗ',  runMax: 208, jumpV: -348, acc: 1080 },
-    knuckles: { name: 'НАКЛС',  runMax: 210, jumpV: -352, acc: 1120 }
+    knuckles: { name: 'НАКЛС',  runMax: 210, jumpV: -352, acc: 1120 },
+    metal:    { name: 'МЕТАЛЛ', runMax: 245, jumpV: -355, acc: 1280 }
   };
-  const FLY_MAX = 2.6, CLIMB_MAX = 1.5;
+  const FLY_MAX = 2.6, CLIMB_MAX = 1.5, DASH_CHARGES_MAX = 2;
   const GRAV = 1050, JUMP_V = -362, MAX_FALL = 475, RUN_MAX = 222, MAX_FALL_ACC = 1300;
   const approach = (v, target, step) => v < target ? Math.min(target, v + step) : Math.max(target, v - step);
 
@@ -2764,6 +2881,7 @@
       char: selectedChar,
       fly: FLY_MAX, flying: false,
       climbStam: CLIMB_MAX, climbing: false, glideDir: 1, gliding: false, abilT: 0,
+      dashCharges: DASH_CHARGES_MAX, dashCD: 0, dashTimer: 0,
       x: 56, y: 456, vx: 0, vy: 0, facing: 1,
       grounded: true, angle: 0, hr: 14,
       rolling: false, jumping: false, duck: false,
@@ -2851,6 +2969,7 @@
     player.shield = false; player.speedTimer = 0; player.invincTimer = 0;
     player.fly = FLY_MAX; player.flying = false;
     player.climbStam = CLIMB_MAX; player.climbing = false; player.gliding = false;
+    player.dashCharges = DASH_CHARGES_MAX; player.dashCD = 0; player.dashTimer = 0;
     player.invuln = 2.0;
     camX = clamp(player.x - 126, 0, level.w - W);
     camY = clamp(player.y - 140, 0, level.h - H);
@@ -2897,7 +3016,7 @@
     if (changed && !silent) sfx('click');
   }
   function cycleChar(dir) {
-    const order = ['sonic', 'tails', 'knuckles'];
+    const order = ['sonic', 'tails', 'knuckles', 'metal'];
     const i = order.indexOf(selectedChar);
     selectChar(order[(i + dir + order.length) % order.length]);
   }
@@ -3076,10 +3195,14 @@
     p.loopCool = Math.max(0, p.loopCool - dt);
     p.skidCool = Math.max(0, p.skidCool - dt);
     p.abilT = Math.max(0, p.abilT - dt);
+    p.dashCD = Math.max(0, p.dashCD - dt);
+    p.dashTimer = Math.max(0, p.dashTimer - dt);
+    if (p.dashCD <= 0 && p.dashCharges < DASH_CHARGES_MAX) { p.dashCharges++; p.dashCD = 1.45; }
     const wasFlying = p.flying;
     if (p.grounded) {
       p.fly = Math.min(FLY_MAX, p.fly + dt * 1.8);
       p.climbStam = Math.min(CLIMB_MAX, p.climbStam + dt * 1.8);
+      p.dashCharges = DASH_CHARGES_MAX; p.dashCD = 0;
     }
     p.flying = false; p.gliding = false; p.climbing = false;
 
@@ -3119,6 +3242,23 @@
           p.flying = true; p.jumping = false; p.rolling = false; p.duck = false; p.hr = 14;
           p.fly = Math.max(0, p.fly - dt);
           if (Math.random() < 0.45) addParticle(p.x - p.facing * 12, p.y + 4, -p.facing * 45, 35, 0.22, PAL.white, 1, 40);
+        }
+      } else if (p.char === 'metal') {
+        // Jet dash: press Jump in mid-air to rocket forward (2 charges, recharge on ground/timer)
+        if (input.jumpPressed && p.dashCharges > 0 && p.dashTimer <= 0) {
+          const dir = dirIn !== 0 ? dirIn : p.facing;
+          p.facing = dir;
+          p.vx = dir * 470;
+          p.vy = -52;
+          p.dashCharges--;
+          if (p.dashCD <= 0) p.dashCD = 1.45;
+          p.dashTimer = 0.26;
+          p.jumping = false; p.rolling = false; p.duck = false; p.spindash = false; p.hr = 14;
+          p.springTimer = 0.18;
+          sfx('dash');
+          shake = 1.5;
+          for (let i = 0; i < 10; i++) addParticle(p.x - dir * 10, p.y + (Math.random() - 0.5) * 10, -dir * (120 + Math.random() * 160), (Math.random() - 0.5) * 90, 0.25, i % 2 ? '#ffd040' : '#ff6040', 2, 0);
+          input.jumpPressed = false;
         }
       }
     }
@@ -3248,7 +3388,7 @@
     const maxRun = p.speedTimer > 0 ? 305 : cfg.runMax;
 
     // ---------------- HORIZONTAL & GROUND FORCES ----------------
-    if (p.hurtTimer <= 0 && p.springLock <= 0 && !p.climbing) {
+    if (p.hurtTimer <= 0 && p.springLock <= 0 && !p.climbing && !(p.dashTimer > 0 && !p.grounded)) {
       if (p.grounded) {
         const sinA = Math.sin(p.angle);
         p.vx += GRAV * sinA * (p.rolling ? 1.2 : 0.55) * dt;
@@ -3287,6 +3427,10 @@
       }
     }
     if (p.climbing) p.vx = 0;
+    if (p.dashTimer > 0) {
+      if (dirIn === 0) p.vx = approach(p.vx, p.facing * (p.speedTimer > 0 ? 305 : cfg.runMax), 120 * dt);
+      p.vy = Math.min(p.vy, 95);
+    }
 
     // Rolling drag if rolling without Down held
     if (p.rolling && !input.down && p.grounded) {
@@ -4298,6 +4442,20 @@
         pRect(ctx, bx - 1, by - 1, 78, 7, PAL.ink);
         pRect(ctx, bx, by, 76, 5, PAL.greyD);
         pRect(ctx, bx, by, Math.round(76 * clamp(cur / maxV, 0, 1)), 5, col);
+        drawText(cfg.name, cx + 46, H - 29, PAL.goldL, 1, 'left');
+      } else if (p.char === 'metal') {
+        drawText('РЫВОК', cx - 42, H - 19, '#78a8ff', 1, 'right');
+        const bx = cx - 38, by = H - 19;
+        pRect(ctx, bx - 1, by - 1, 78, 7, PAL.ink);
+        pRect(ctx, bx, by, 76, 5, PAL.greyD);
+        for (let i = 0; i < DASH_CHARGES_MAX; i++) {
+          const segW = 36;
+          const sx = bx + i * 40;
+          const full = i < p.dashCharges;
+          const partial = (!full && i === p.dashCharges) ? (1 - p.dashCD / 1.45) : 0;
+          if (full) pRect(ctx, sx, by, segW, 5, '#78d8ff');
+          else if (partial > 0) pRect(ctx, sx, by, Math.round(segW * clamp(partial, 0, 1)), 5, '#3058c8');
+        }
         drawText(cfg.name, cx + 46, H - 29, PAL.goldL, 1, 'left');
       } else {
         drawText(cfg.name, cx, H - 20, PAL.goldL, 1, 'center');
