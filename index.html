@@ -137,12 +137,14 @@
         <button class="charBtn" data-char="knuckles"><b>НАКЛС</b><span>планирование · лазание</span></button>
         <button class="charBtn" data-char="metal"><b>МЕТАЛЛ</b><span>реактивный рывок</span></button>
       </div>
-      <div class="statline">Разгоняйся и прокручивай петли, собирай кольца, разбивай мониторы!<br>Без колец удар отнимает жизнь. Всего 3 зоны.</div>
+      <div class="statline">Разгоняйся и прокручивай петли, собирай кольца, разбивай мониторы!<br>Без колец удар отнимает жизнь. В финале тебя ждёт босс. Всего 5 зон.</div>
       <button class="btn" id="startBtn">НАЧАТЬ ИГРУ</button>
       <div class="zones">
         <button class="btn secondary zoneBtn" data-z="0">Зона 1</button>
         <button class="btn secondary zoneBtn" data-z="1">Зона 2</button>
         <button class="btn secondary zoneBtn" data-z="2">Зона 3</button>
+        <button class="btn secondary zoneBtn" data-z="3">Зона 4</button>
+        <button class="btn secondary zoneBtn" data-z="4">Зона 5 (Босс)</button>
       </div>
     </div>
   </div>
@@ -1771,6 +1773,24 @@
       sky: ['#140a14', '#26101c', '#441820', '#6c241c', '#a03c18', '#d86820'],
       hillFar: '#24121c', hillFarL: '#381a24', hillNear: '#34181e', hillNearL: '#4c2224', hillNearD: '#1e0c12',
       musicRate: 170, transpose: 0.8909, lava: true
+    },
+    { // Zone 4: Sky Temple
+      name: 'ОБЛАЧНЫЙ ХРАМ',
+      sub: 'ЗОНА 4',
+      dirtA: '#b8a888', dirtB: '#9c8c6c', speck: '#d8c8a8', dark: '#685840',
+      capA: '#f0e8d0', capB: '#fff8e8', capC: '#ffffff', capD: '#a09060',
+      sky: ['#1868c8', '#3890e0', '#68b8f0', '#98d8ff', '#d0f0ff', '#f0fbff'],
+      hillFar: '#78b8e8', hillFarL: '#a8d8f8', hillNear: '#90a878', hillNearL: '#b8d098', hillNearD: '#687850',
+      musicRate: 158, transpose: 1.06, lava: false
+    },
+    { // Zone 5: Cosmic Base (boss)
+      name: 'КОСМИЧЕСКАЯ БАЗА',
+      sub: 'ЗОНА 5',
+      dirtA: '#505878', dirtB: '#3c4460', speck: '#7880a8', dark: '#202438',
+      capA: '#90a8e8', capB: '#c0d0ff', capC: '#f0f4ff', capD: '#485888',
+      sky: ['#040410', '#0c0c20', '#141430', '#1c1c44', '#282860', '#383880'],
+      hillFar: '#1c1c38', hillFarL: '#2c2c58', hillNear: '#242448', hillNearL: '#343468', hillNearD: '#141428',
+      musicRate: 176, transpose: 0.944, lava: false
     }
   ];
 
@@ -1955,6 +1975,26 @@
         pCircle(g, 242, 40, 4, '#ecc8f0');
         pCircle(g, 257, 52, 5, '#ecc8f0');
         pCircle(g, 256, 37, 2.5, '#ecc8f0');
+      } else if (zIdx === 3) {
+        // Bright sky sun + sparkles
+        pCircle(g, 250, 46, 26, '#fff090');
+        pCircle(g, 250, 46, 22, '#fff8c8');
+        pCircle(g, 250, 46, 18, '#ffffff');
+        for (let i = 0; i < 40; i++) {
+          const sx = (i * 67 + 13) % W, sy = (i * 43 + 9) % 160;
+          pRect(g, sx, sy, 1, 1, i % 3 === 0 ? '#ffffff' : '#d8f4ff');
+        }
+      } else if (zIdx === 4) {
+        // Space stars + planet
+        for (let i = 0; i < 140; i++) {
+          const sx = (i * 59 + 17) % W, sy = (i * 37 + 11) % 190;
+          pRect(g, sx, sy, i % 9 === 0 ? 2 : 1, 1, i % 4 === 0 ? '#ffffff' : '#a8b8ff');
+        }
+        pCircle(g, 248, 56, 28, '#384878');
+        pCircle(g, 248, 56, 25, '#5068a8');
+        pEllipse(g, 242, 50, 14, 6, '#7890d0');
+        pRect(g, 220, 62, 56, 3, 'rgba(180,200,255,0.35)');
+        pRect(g, 224, 68, 48, 2, 'rgba(180,200,255,0.25)');
       } else {
         // Smog embers & dark sun
         for (let i = 0; i < 40; i++) {
@@ -2010,6 +2050,27 @@
             }
           }
           x += w + 4; i++;
+        }
+      } else if (zIdx === 3) {
+        // Sky temple distant floating islands
+        g.fillStyle = '#88c8f0'; g.fillRect(0, 150, W, 74);
+        for (let i = 0; i < 6; i++) {
+          const bx = i * 120 + 10, by = 90 + (i % 2) * 18;
+          pEllipse(g, bx + 30, by + 40, 50, 16, '#c8e8ff');
+          pEllipse(g, bx + 30, by + 36, 44, 10, '#e8f8ff');
+          g.fillStyle = '#a89870'; g.fillRect(bx + 10, by + 18, 40, 22);
+          g.fillStyle = '#d8c8a0'; g.fillRect(bx + 26, by + 6, 8, 14);
+          g.fillStyle = '#68b8e8'; g.fillRect(bx + 28, by + 10, 4, 5);
+        }
+      } else if (zIdx === 4) {
+        // Cosmic base distant towers
+        g.fillStyle = '#141430'; g.fillRect(0, 144, W, 80);
+        for (let i = 0; i < 8; i++) {
+          const bx = i * 90 - 10, bh = 54 + (i % 3) * 30;
+          g.fillStyle = '#202048'; g.fillRect(bx, 200 - bh, 58, bh);
+          g.fillStyle = '#383870'; g.fillRect(bx + 4, 200 - bh + 4, 6, bh - 10);
+          for (let r = 0; r < 6; r++) { g.fillStyle = (r + i) % 2 ? '#88c8ff' : '#304060'; g.fillRect(bx + 14 + (r % 3) * 12, 200 - bh + 14 + Math.floor(r / 3) * 18, 6, 8); }
+          if (i % 2 === 0) { g.fillStyle = '#ff5050'; g.fillRect(bx + 26, 200 - bh - 4, 2, 6); }
         }
       } else {
         // Distant refinery silhouettes & smoke
@@ -2082,6 +2143,33 @@
           }
           x += w + 8; i++;
         }
+      } else if (zIdx === 3) {
+        // Sky temple midground: floating marble platforms/pillars
+        g.fillStyle = '#9cd8f8'; g.fillRect(0, 210, 640, SH - 210);
+        for (let i = 0; i < 5; i++) {
+          const px = i * 140 + 20, py = 170 + (i % 2) * 14;
+          pEllipse(g, px + 50, py + 38, 70, 18, '#d8eef8');
+          pEllipse(g, px + 50, py + 34, 62, 12, '#f0fbff');
+          pRect(g, px + 20, py - 10, 12, 46, '#d8c8a0');
+          pRect(g, px + 68, py - 10, 12, 46, '#d8c8a0');
+          pRect(g, px + 18, py - 18, 64, 10, '#efe0c0');
+          pRect(g, px + 42, py - 36, 16, 20, '#d8c8a0');
+          pRect(g, px + 38, py - 42, 24, 8, '#fff0c8');
+        }
+      } else if (zIdx === 4) {
+        // Cosmic base midground
+        g.fillStyle = '#181830'; g.fillRect(0, 190, 640, SH - 190);
+        for (let i = 0; i < 6; i++) {
+          const px = i * 120;
+          pRect(g, px + 10, 120, 70, 120, '#242448');
+          pRect(g, px + 12, 122, 8, 116, '#3c3c70');
+          for (let wy = 132; wy < SH - 20; wy += 16) for (let wx = px + 24; wx < px + 72; wx += 12) {
+            pRect(g, wx, wy, 6, 8, ((wx + wy + i) % 3 === 0) ? '#90d8ff' : '#283058');
+          }
+          pRect(g, px + 38, 98, 4, 24, '#505090');
+          pRect(g, px + 34, 96, 12, 4, '#8080c8');
+        }
+        for (let x = 0; x < 640; x += 32) pRect(g, x + 8, SH - 28, 12, 3, x % 64 === 0 ? '#68d8ff' : '#506090');
       } else {
         // Industrial pipes, girders & hazard columns
         pRect(g, 0, SH - 120, 640, 120, t.hillNear);
@@ -2109,8 +2197,8 @@
     return { far, mid };
   }
 
-  const SKY_SPR = [0, 1, 2].map(makeSky);
-  const BG_STRIPS = [0, 1, 2].map(makeParallaxStrips);
+  const SKY_SPR = [0, 1, 2, 3, 4].map(makeSky);
+  const BG_STRIPS = [0, 1, 2, 3, 4].map(makeParallaxStrips);
 
   // Rotating factory gear frames
   const GEAR_FRAMES = (() => {
@@ -2145,7 +2233,7 @@
   // Level structure, terrain builder & collision queries
   // =============================================================
   const LOOP_R = 64, LOOP_T = 22;
-  const LOOP_CACHE = [null, null, null];
+  const LOOP_CACHE = [null, null, null, null, null];
   function getLoopSpr(z) {
     if (!LOOP_CACHE[z]) LOOP_CACHE[z] = makeLoopSprites(z, LOOP_R, LOOP_T);
     return LOOP_CACHE[z];
@@ -2160,6 +2248,7 @@
       loops: [], springs: [], bumpers: [], rings: [], monitors: [],
       enemies: [], checkpoints: [], movers: [], lavas: [], hazards: [],
       dashPads: [], props: [], projectiles: [],
+      boss: null,
       signpost: null, killY: (rows - 1) * TS, startX: 48, startY: 440
     };
   }
@@ -2857,6 +2946,131 @@
   }
 
   // =============================================================
+  // Zone 4: Облачный храм
+  // =============================================================
+  function buildZone3() {
+    const lv = createEmptyLevel(3, 500, 44);
+    const b = new TerrainBuilder(lv, 480);
+    lv.profileSegs = b.segs; lv.baseY = 480;
+
+    // Opening sky bridge
+    b.flat(640);
+    addLoop(lv, 520, 480);
+    groundRings(lv, 120, 6);
+    addMonitor(lv, 300, 'shield');
+    addDashPad(lv, 420, 1);
+    addProp(lv, 'flower', 220); addProp(lv, 'flower', 260);
+
+    // Floating platforms / pillars
+    b.rise(96, -48).flat(128).rise(96, 48).flat(96);
+    addRingsArc(lv, 780, 428, 44, Math.PI, TAU, 7);
+    addEnemy(lv, 'buzz', 920, 320, 70);
+    addMonitor(lv, 1040, 'ring');
+
+    // Windy bridge + gaps
+    b.flat(160);
+    const g1 = b.x; b.gap(160);
+    b.flat(256);
+    addLedge(lv, g1, 1, b.y); addLedge(lv, g1 + 144, 1, b.y);
+    addMover(lv, g1 + 80, 448, g1 + 80, 368, 48, 3.2);
+    addRingsLine(lv, g1 + 64, 330, 3, 0, 20);
+    addMonitor(lv, g1 + 220, 'speed');
+    addEnemy(lv, 'moto', g1 + 280, null, 36);
+
+    // Temple climb
+    b.rise(128, -64).flat(192).rise(64, -32).flat(160).rise(96, 64).flat(256);
+    addCheckpoint(lv, 1568);
+    addSpring(lv, 1664, 'upR');
+    addPlat(lv, 1760, 336, 6, 'shield');
+    addRingsArc(lv, 1920, 360, 50, Math.PI, TAU, 7);
+    addEnemy(lv, 'crab', 2048, null, 40);
+
+    // Long descent with bumpers
+    b.rise(128, 32).flat(320);
+    addBumper(lv, 2384, 360); addBumper(lv, 2480, 330); addBumper(lv, 2576, 360);
+    addRingsLine(lv, 2360, 300, 5, 28, 0);
+    addMonitor(lv, 2656, 'ring');
+    addSpikes(lv, 2720, 32);
+
+    // Big loop + dash section
+    b.flat(256);
+    addLoop(lv, 3008, b.y);
+    addDashPad(lv, 2864, 1);
+    groundRings(lv, 3120, 5);
+    addEnemy(lv, 'spiky', 3232, null, 40);
+
+    // Sky islands over gap
+    const g2 = b.x; b.gap(192);
+    b.flat(224);
+    addLedge(lv, g2, 1, b.y); addLedge(lv, g2 + 176, 1, b.y);
+    addPlat(lv, g2 + 32, 432, 4, 'rings');
+    addPlat(lv, g2 + 112, 384, 4, 'rings');
+    addSpring(lv, g2 + 248, 'upR');
+    addCheckpoint(lv, g2 + 300);
+
+    // Upper temple route
+    b.rise(96, -64).flat(160).rise(96, -32).flat(224).rise(96, 96).flat(320);
+    addEnemy(lv, 'buzz', 3776, 260, 80);
+    addMonitor(lv, 3920, 'invinc');
+    addRingsArc(lv, 4064, 300, 52, Math.PI, TAU, 7);
+    addDashPad(lv, 4208, 1);
+    addPlat(lv, 4304, 352, 6, 'life');
+
+    // Final stretch
+    b.flat(512);
+    addLoop(lv, 4704, b.y);
+    addDashPad(lv, 4544, 1);
+    groundRings(lv, 4864, 5);
+    addMonitor(lv, 5024, 'ring');
+    lv.signpost = { x: 5168, y: b.y, spinT: 0, cleared: false };
+    b.flat(336);
+
+    return finishBuild(lv, b);
+  }
+
+  // =============================================================
+  // Zone 5: Космическая база (босс)
+  // =============================================================
+  function makeBoss(x, y) {
+    return {
+      x, y, baseY: y, vx: 0, vy: 0, dir: -1,
+      hp: 5, maxHp: 5, phase: 0, t: 0, hitCD: 0, flash: 0,
+      mode: 'hover', modeT: 1.8, shootT: 1.6, chargeT: 0,
+      alive: true, defeated: false, intro: 1.4
+    };
+  }
+  function buildZone4() {
+    const lv = createEmptyLevel(4, 260, 44);
+    const b = new TerrainBuilder(lv, 480);
+    lv.profileSegs = b.segs; lv.baseY = 480;
+
+    // Approach corridor
+    b.flat(960);
+    addLoop(lv, 480, 480);
+    groundRings(lv, 120, 6);
+    addDashPad(lv, 360, 1);
+    addMonitor(lv, 260, 'shield');
+    addRingsLine(lv, 640, 432, 6);
+    addCheckpoint(lv, 832);
+    addMonitor(lv, 900, 'ring');
+
+    // Boss arena (flat wide platform)
+    b.flat(960);
+    addPlat(lv, 70, 384, 5, null);
+    addPlat(lv, 92, 384, 5, null);
+    addPlat(lv, 81, 336, 4, null);
+    addRingsArc(lv, 1260, 420, 46, Math.PI, TAU, 6);
+    addMonitor(lv, 1120, 'speed');
+    addMonitor(lv, 1504, 'ring');
+    // arena walls by raised edges
+    b.flat(96);
+
+    lv.boss = makeBoss(1500, 360);
+    lv.signpost = { x: 1960, y: 480, spinT: 0, cleared: false };
+    return finishBuild(lv, b);
+  }
+
+  // =============================================================
   // Game state, player physics & world interactions
   // =============================================================
   const CHAR_CFG = {
@@ -2977,7 +3191,7 @@
 
   function loadZone(idx, keepLives = true) {
     zoneIndex = idx;
-    level = idx === 0 ? buildZone0() : (idx === 1 ? buildZone1() : buildZone2());
+    level = [buildZone0, buildZone1, buildZone2, buildZone3, buildZone4][idx] ? [buildZone0, buildZone1, buildZone2, buildZone3, buildZone4][idx]() : buildZone0();
     for (const e of level.enemies) e.homeX = e.x;
     levelTime = 0; combo = 0; rings = 0;
     nextLifeAt = 100;
@@ -3691,8 +3905,88 @@
     addFloat(e.x, e.y - 16, '+' + pts, PAL.goldL);
   }
 
+  function updateBoss(dt) {
+    const b = level.boss;
+    if (!b) return;
+    if (!b.alive) return;
+    b.t += dt; b.hitCD = Math.max(0, b.hitCD - dt); b.flash = Math.max(0, b.flash - dt);
+    if (b.intro > 0) { b.intro -= dt; b.y = b.baseY + Math.sin(b.t * 2.0) * 18; return; }
+
+    const p = player;
+    const arenaL = 1040, arenaR = 1880, floorY = 480;
+    b.modeT -= dt;
+
+    if (b.mode === 'hover') {
+      const targetX = p.x + (p.x < b.x ? 170 : -170);
+      b.x += clamp((targetX - b.x) * 0.55, -95, 95) * dt;
+      b.y = b.baseY + Math.sin(b.t * 1.8) * 30;
+      b.dir = p.x < b.x ? -1 : 1;
+      b.shootT -= dt;
+      if (b.shootT <= 0) {
+        b.shootT = b.hp <= 2 ? 1.45 : 1.9;
+        const a = Math.atan2((p.y - 8) - (b.y - 6), p.x - b.x);
+        level.projectiles.push({ x: b.x + b.dir * 18, y: b.y + 6, vx: Math.cos(a) * 145, vy: Math.sin(a) * 145, grav: 0, life: 2.8, boss: true });
+        sfx('enemy');
+      }
+      if (b.modeT <= 0) { b.mode = b.hp <= 2 ? 'slam' : 'charge'; b.modeT = b.mode === 'slam' ? 2.8 : 1.9; b.chargeT = 0.7; b.vx = 0; b.vy = 0; }
+    } else if (b.mode === 'charge') {
+      b.chargeT -= dt;
+      if (b.chargeT > 0) {
+        b.dir = p.x < b.x ? -1 : 1;
+        b.y = approach(b.y, b.baseY, 110 * dt);
+      } else {
+        if (b.vx === 0) { b.vx = b.dir * (b.hp <= 2 ? 300 : 250); sfx('dash'); }
+        b.x += b.vx * dt;
+        b.y = approach(b.y, floorY - 34, 70 * dt);
+        if (b.x < arenaL + 40 || b.x > arenaR - 40 || b.modeT <= 0) {
+          b.vx = 0; b.mode = 'hover'; b.modeT = 1.8; b.x = clamp(b.x, arenaL + 40, arenaR - 40);
+        }
+      }
+    } else if (b.mode === 'slam') {
+      b.chargeT -= dt;
+      b.dir = p.x < b.x ? -1 : 1;
+      if (b.chargeT > 0) {
+        b.x = approach(b.x, p.x, 160 * dt);
+        b.y = approach(b.y, 210, 210 * dt);
+      } else {
+        b.vy += 1200 * dt; b.y += b.vy * dt;
+        if (b.y >= floorY - 34) {
+          b.y = floorY - 34; b.vy = 0;
+          shake = 2.2; sfx('boom');
+          for (let i = -1; i <= 1; i++) level.projectiles.push({ x: b.x + i * 14, y: floorY - 8, vx: i * 70, vy: -150 - Math.abs(i) * 20, grav: 520, life: 1.8, boss: true });
+          b.mode = 'hover'; b.modeT = 1.6; b.shootT = 1.0;
+        }
+      }
+      if (b.modeT <= -1.2) { b.mode = 'hover'; b.modeT = 1.4; b.vy = 0; }
+    }
+
+    b.x = clamp(b.x, arenaL, arenaR);
+    if (b.y > floorY - 34 && b.mode !== 'slam') b.y = Math.min(b.y, floorY - 34);
+
+    const attacking = p.rolling || p.jumping || p.spindash || p.dashTimer > 0 || p.invincTimer > 0 || (p.char === 'metal' && p.dashTimer > 0);
+    const overlap = Math.abs(p.x - b.x) < 32 && Math.abs(p.y - b.y) < 34;
+
+    if (attacking && b.hitCD <= 0 && overlap) {
+      b.hp--; b.hitCD = 1.25; b.flash = 0.25; shake = 2; sfx('hit');
+      p.vy = -280; p.y -= 4; p.grounded = false; p.jumping = false; p.rolling = true;
+      burst(b.x, b.y, 10, [PAL.goldL, PAL.orange, PAL.white, PAL.cyan], 160, 2, 250);
+      if (b.hp <= 0) {
+        b.alive = false; b.defeated = true; b.flash = 0; shake = 4;
+        burst(b.x, b.y, 28, [PAL.goldL, PAL.red, PAL.white, PAL.cyan, PAL.orange], 240, 2, 320);
+        for (let i = 0; i < 8; i++) addParticle(b.x + (Math.random() - 0.5) * 20, b.y + (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 220, -120 - Math.random() * 180, 0.8, [PAL.smoke, PAL.gold, PAL.red][i % 3], 2, 220);
+        sfx('boom');
+        score += 5000; addFloat(b.x, b.y - 20, '+5000', '#ffd84a');
+        level.projectiles = level.projectiles.filter(pr => !pr.boss);
+      }
+    } else if (!attacking && p.hurtTimer <= 0 && p.invincTimer <= 0 && overlap) {
+      hurtPlayer(b.x);
+    }
+  }
+
   function updateWorld(dt) {
     const lv = level, p = player;
+
+    updateBoss(dt);
 
     for (const lp of lv.loops) lp.cool = Math.max(0, lp.cool - dt);
 
@@ -3831,7 +4125,8 @@
 
       // Goal signpost
       const sp = lv.signpost;
-      if (sp && !sp.cleared && !p.dead && Math.abs(p.x - sp.x) < 25 && Math.abs(p.y - (sp.y - 26)) < 72) {
+      const bossLocked = lv.boss && !lv.boss.defeated;
+      if (sp && !sp.cleared && !p.dead && !bossLocked && Math.abs(p.x - sp.x) < 25 && Math.abs(p.y - (sp.y - 26)) < 72) {
         startGoal(sp);
       }
     }
@@ -3933,14 +4228,14 @@
       saveBest();
 
       const mins = Math.floor(t / 60), secs = (t % 60).toFixed(2).padStart(5, '0');
-      document.getElementById('goalTag').textContent = zoneIndex < 2 ? 'ЗОНА ПРОЙДЕНА!' : 'ВСЕ 3 ЗОНЫ ПРОЙДЕНЫ!';
-      document.getElementById('goalTitle').textContent = zoneIndex < 2 ? ZONE_THEMES[zoneIndex].name : 'ПОБЕДА!';
+      document.getElementById('goalTag').textContent = zoneIndex < 4 ? 'ЗОНА ПРОЙДЕНА!' : 'ВСЕ 5 ЗОН ПРОЙДЕНЫ!';
+      document.getElementById('goalTitle').textContent = zoneIndex < 4 ? ZONE_THEMES[zoneIndex].name : 'ПОБЕДА!';
       document.getElementById('goalStats').innerHTML =
         'Время: <b>' + mins + ':' + secs + '</b> &nbsp; Бонус: <b>' + tb + '</b><br>' +
         'Кольца: <b>' + rings + '</b> &nbsp; Бонус: <b>' + rb + '</b><br>' +
         'Счёт: <b>' + score + '</b><br>Рекорд: <b>' + bestScore + '</b>' +
-        (zoneIndex === 2 ? '<br><span style="color:#7cf0ff">Ты настоящий мастер скорости!</span>' : '');
-      document.getElementById('nextBtn').textContent = zoneIndex < 2 ? 'СЛЕДУЮЩАЯ ЗОНА' : 'ИГРАТЬ ЕЩЁ РАЗ';
+        (zoneIndex === 4 ? '<br><span style="color:#7cf0ff">Доктор побеждён! Ты настоящий мастер скорости!</span>' : '');
+      document.getElementById('nextBtn').textContent = zoneIndex < 4 ? 'СЛЕДУЮЩАЯ ЗОНА' : 'ИГРАТЬ ЕЩЁ РАЗ';
       document.getElementById('goalOv').classList.remove('hidden');
     }
   }
@@ -3948,7 +4243,7 @@
   function nextZone() {
     if (!goalBonuses || !goalBonuses.shown) return;
     sfx('click');
-    if (zoneIndex < 2) loadZone(zoneIndex + 1, true);
+    if (zoneIndex < 4) loadZone(zoneIndex + 1, true);
     else restartAll();
   }
 
@@ -4238,13 +4533,44 @@
       ctx.drawImage(img, Math.round(e.x - 16 - camR), dy);
     }
 
+    // Boss
+    if (lv.boss) {
+      const b = lv.boss;
+      if (b.alive || b.defeated) {
+        const bx = Math.round(b.x - camR), by = Math.round(b.y - camRY);
+        if (!(b.hitCD > 0 && Math.floor(clock * 30) % 2 === 0 && b.alive)) {
+          pEllipse(ctx, bx, by + 2, 24, 18, '#707898');
+          pEllipse(ctx, bx, by + 2, 22, 16, '#98a8c8');
+          pEllipse(ctx, bx - 4, by - 2, 16, 10, '#c8d8f0');
+          pEllipse(ctx, bx + b.dir * 4, by - 2, 10, 9, '#203050');
+          pEllipse(ctx, bx + b.dir * 5, by - 3, 7, 6, '#58d8ff');
+          pEllipse(ctx, bx + b.dir * 7, by - 5, 2, 2, '#ffffff');
+          pRect(ctx, bx - b.dir * 20, by - 4, 10, 8, '#505870');
+          pRect(ctx, bx - b.dir * 28, by - 2, 10, 4, b.mode === 'charge' ? '#ffb040' : '#7080a0');
+          if (b.mode === 'charge' || b.flash > 0) {
+            pRect(ctx, bx - b.dir * 36, by - 1, 8, 2, '#ffd060');
+            pRect(ctx, bx - b.dir * 42, by, 6, 1, '#ff8040');
+          }
+          pRect(ctx, bx - 14, by + 10, 10, 6, '#606888'); pRect(ctx, bx + 4, by + 10, 10, 6, '#606888');
+          pRect(ctx, bx - 18, by + 14, 8, 4, '#9098b8'); pRect(ctx, bx + 10, by + 14, 8, 4, '#9098b8');
+          pRect(ctx, bx - 2, by - 24, 4, 10, '#8088a8');
+          pCircle(ctx, bx, by - 26, 3, b.hitCD > 0 ? '#ff4040' : '#ff6060');
+        }
+        if (b.alive) {
+          const bw = 54, bh = 5;
+          pRect(ctx, bx - bw / 2 - 1, by - 40, bw + 2, bh + 2, '#101020');
+          pRect(ctx, bx - bw / 2, by - 39, Math.max(0, Math.floor(bw * b.hp / b.maxHp)), bh, b.hp > 3 ? '#58e858' : '#ff7840');
+        }
+      }
+    }
+
     // Projectiles
     for (const pr of lv.projectiles) {
       if (pr.x < camX - 16 || pr.x > camX + W + 16) continue;
       const px = Math.round(pr.x - camR), py = Math.round(pr.y - camRY);
-      pCircle(ctx, px, py, 4.5, PAL.ink);
-      pCircle(ctx, px, py, 3.2, PAL.orange);
-      pCircle(ctx, px - 1, py - 1, 1.5, PAL.goldL);
+      pCircle(ctx, px, py, pr.boss ? 5.5 : 4.5, PAL.ink);
+      pCircle(ctx, px, py, pr.boss ? 4 : 3.2, pr.boss ? '#ff9858' : PAL.orange);
+      pCircle(ctx, px - 1, py - 1, pr.boss ? 2 : 1.5, PAL.goldL);
     }
   }
 
